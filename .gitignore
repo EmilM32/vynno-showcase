@@ -11,4 +11,11 @@ playwright-report/
 .DS_Store
 .agents/
 .claude/
+.codex/
+.cursor/
+.gemini/
 .grok/
+.opencode/
+.pi/
+skills-lock.json
+
