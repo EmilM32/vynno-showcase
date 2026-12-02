@@ -74,106 +74,108 @@
 	<meta property="og:type" content="website" />
 </svelte:head>
 
-<!-- Hero -->
-<section class="border-b border-outline-variant">
-	<div class="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
-		<div class="max-w-3xl space-y-5">
-			<div class="flex flex-wrap items-center gap-2 font-mono text-xs text-on-surface-variant">
-				<span class="rounded border border-primary/40 bg-primary-container/40 px-2 py-0.5 text-primary">
-					{data.pulse.version}
-				</span>
-				<span>Focus timer</span>
-				<span aria-hidden="true">·</span>
-				<span>Local-first daily driver</span>
-				<span aria-hidden="true">·</span>
-				<span>SvelteKit + Go + PostgreSQL</span>
-			</div>
-
-			<h1 class="text-3xl font-semibold tracking-tight text-on-surface sm:text-5xl">
-				Where the hours went.
-			</h1>
-
-			<p class="max-w-2xl text-base leading-relaxed text-on-surface-variant sm:text-lg">
-				Vynno is a keyboard-first focus timer I use every day — and an engineering lab for building
-				real software with AI agents without letting the UI, API contract, or domain rules drift.
-			</p>
-
-			<div class="flex flex-wrap items-center gap-3 pt-1">
-				<a
-					href="/architecture"
-					class="focus-ring press inline-flex h-10 items-center gap-2 rounded-md bg-primary px-4 font-mono text-sm font-medium text-on-primary transition-opacity hover:opacity-90"
+<!-- Hero: Split Stage -->
+<section class="border-b border-outline-variant bg-background">
+	<div class="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16 lg:py-20">
+		<div class="grid items-start gap-10 lg:grid-cols-12 lg:gap-10">
+			<!-- Left: Editorial thesis + architectural spec ledger -->
+			<div class="flex flex-col lg:col-span-6">
+				<div
+					class="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-[0.06em] text-on-surface-variant"
 				>
-					<span>Explore architecture</span>
-					<span aria-hidden="true">→</span>
-				</a>
-				<a
-					href="/lab"
-					class="focus-ring press inline-flex h-10 items-center gap-2 rounded-md border border-outline-variant bg-surface-container px-4 font-mono text-sm text-on-surface transition-colors hover:border-outline hover:bg-surface-container-high"
-				>
-					<span>Read AI Lab</span>
-				</a>
-				<a
-					href="https://github.com/EmilM32/vynno"
-					target="_blank"
-					rel="noreferrer"
-					class="focus-ring inline-flex h-10 items-center gap-1.5 px-2 font-mono text-xs text-on-surface-variant hover:text-on-surface"
-				>
-					<span>Source on GitHub</span>
-					<span aria-hidden="true">↗</span>
-				</a>
-			</div>
-		</div>
+					<span class="inline-flex items-center gap-1.5 text-primary">
+						<span class="size-1.5 rounded-full bg-primary" aria-hidden="true"></span>
+						<span>{data.pulse.version}</span>
+					</span>
+					{#if data.pulse.live}
+						<span class="rounded bg-secondary/15 px-1.5 py-0.5 text-[10px] text-secondary">ISR</span>
+					{/if}
+					<span aria-hidden="true">·</span>
+					<span>Local-first focus timer</span>
+					<span aria-hidden="true">·</span>
+					<span>Case study</span>
+				</div>
 
-		<!-- Interactive Live Workbench -->
-		<div class="mt-10">
-			<div class="mb-2.5 flex items-center justify-between font-mono text-xs text-on-surface-variant">
-				<span>Interactive preview — the clock below started when you opened this page</span>
-				<span class="hidden sm:inline">Try stopping a session or switching projects</span>
-			</div>
-			<HeroWorkbench />
-		</div>
-	</div>
-</section>
+				<h1
+					class="mt-3 text-balance text-4xl font-semibold leading-[1.08] tracking-[-0.03em] text-on-surface sm:text-5xl"
+				>
+					Where the hours went.
+				</h1>
 
-<!-- Live Project Pulse Strip -->
-<section aria-label="Project metrics" class="border-b border-outline-variant bg-surface-container-low">
-	<div class="mx-auto grid max-w-6xl grid-cols-2 divide-y divide-outline-variant px-4 sm:grid-cols-4 sm:divide-x sm:divide-y-0 sm:px-6">
-		<div class="py-4 sm:pr-6">
-			<div class="font-mono text-[11px] uppercase tracking-wider text-on-surface-variant">
-				Latest Release
+				<p class="mt-4 max-w-[50ch] text-pretty text-base leading-relaxed text-on-surface-variant">
+					A keyboard-first focus timer I run on loopback HTTPS every day — and an engineering lab
+					for shipping software with AI agents without letting the UI, API contract, or domain
+					rules drift.
+				</p>
+
+				<div class="mt-7 flex flex-wrap items-center gap-3">
+					<a
+						href="/architecture"
+						class="focus-ring press touch-manipulation inline-flex min-h-[44px] items-center gap-2 rounded-md bg-primary pl-4 pr-3.5 font-mono text-sm font-medium text-on-primary transition-opacity duration-150 ease-out hover:opacity-90"
+					>
+						<span>Explore architecture</span>
+						<span aria-hidden="true">→</span>
+					</a>
+					<a
+						href="/lab"
+						class="focus-ring press touch-manipulation inline-flex min-h-[44px] items-center gap-2 rounded-md border border-outline-variant bg-surface-container px-4 font-mono text-sm font-medium text-on-surface transition-colors duration-150 ease-out hover:border-outline hover:bg-surface-container-high"
+					>
+						<span>Read AI Lab</span>
+					</a>
+					<a
+						href="https://github.com/EmilM32/vynno"
+						target="_blank"
+						rel="noreferrer"
+						class="focus-ring touch-manipulation inline-flex min-h-[44px] items-center gap-1.5 px-2 font-mono text-xs text-on-surface-variant underline decoration-outline-variant decoration-[1.5px] underline-offset-[0.25em] transition-colors duration-150 ease-out hover:text-on-surface hover:decoration-on-surface"
+					>
+						<span>GitHub</span>
+						<span aria-hidden="true">↗</span>
+					</a>
+				</div>
+
+				<!-- Compact engineering spec ledger -->
+				<dl class="mt-10 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-outline-variant pt-6">
+					<div>
+						<dt class="font-mono text-[11px] uppercase tracking-[0.06em] text-on-surface-variant">
+							Decisions
+						</dt>
+						<dd class="tabular mt-1 font-mono text-sm font-medium text-on-surface">
+							{data.pulse.adrCount.total} ADRs
+							<span class="font-normal text-on-surface-variant">
+								({data.pulse.adrCount.frontend} FE · {data.pulse.adrCount.api} API)
+							</span>
+						</dd>
+					</div>
+					<div>
+						<dt class="font-mono text-[11px] uppercase tracking-[0.06em] text-on-surface-variant">
+							Topology
+						</dt>
+						<dd class="mt-1 font-mono text-sm font-medium text-on-surface">
+							2 repos <span class="font-normal text-on-surface-variant">· 1 OpenAPI contract</span>
+						</dd>
+					</div>
+					<div>
+						<dt class="font-mono text-[11px] uppercase tracking-[0.06em] text-on-surface-variant">
+							Runtime
+						</dt>
+						<dd class="mt-1 font-mono text-sm font-medium text-on-surface">
+							SvelteKit 5 <span class="font-normal text-on-surface-variant">+ Go + Postgres</span>
+						</dd>
+					</div>
+					<div>
+						<dt class="font-mono text-[11px] uppercase tracking-[0.06em] text-on-surface-variant">
+							Agent Seam
+						</dt>
+						<dd class="mt-1 font-mono text-sm font-medium text-on-surface">
+							Read-only MCP <span class="font-normal text-on-surface-variant">over local HTTPS</span>
+						</dd>
+					</div>
+				</dl>
 			</div>
-			<div class="mt-1 flex items-center gap-2 font-mono text-lg font-medium text-on-surface">
-				<span>{data.pulse.version}</span>
-				{#if data.pulse.live}
-					<span class="rounded bg-secondary/15 px-1.5 py-0.5 text-[10px] text-secondary">ISR</span>
-				{/if}
-			</div>
-		</div>
-		<div class="py-4 sm:px-6">
-			<div class="font-mono text-[11px] uppercase tracking-wider text-on-surface-variant">
-				Architecture Decisions
-			</div>
-			<div class="mt-1 font-mono text-lg font-medium text-on-surface">
-				{data.pulse.adrCount.total} ADRs
-				<span class="text-xs text-on-surface-variant">
-					({data.pulse.adrCount.frontend} FE · {data.pulse.adrCount.api} API)
-				</span>
-			</div>
-		</div>
-		<div class="py-4 sm:px-6">
-			<div class="font-mono text-[11px] uppercase tracking-wider text-on-surface-variant">
-				Repositories
-			</div>
-			<div class="mt-1 font-mono text-lg font-medium text-on-surface">
-				2 repos <span class="text-xs text-on-surface-variant">· 1 contract</span>
-			</div>
-		</div>
-		<div class="py-4 sm:pl-6">
-			<div class="font-mono text-[11px] uppercase tracking-wider text-on-surface-variant">
-				Deployment Model
-			</div>
-			<div class="mt-1 font-mono text-lg font-medium text-on-surface">
-				Local HTTPS <span class="text-xs text-on-surface-variant">+ Read-only MCP</span>
+
+			<!-- Right: Live Vynno instrument -->
+			<div class="lg:col-span-6">
+				<HeroWorkbench />
 			</div>
 		</div>
 	</div>

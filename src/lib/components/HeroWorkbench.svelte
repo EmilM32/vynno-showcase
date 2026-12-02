@@ -8,49 +8,42 @@
 		defaultTask: string;
 	};
 
-	type LoggedSession = {
+	type CommitEntry = {
 		id: number;
 		project: Project;
 		task: string;
 		durationSec: number;
-		timeRange: string;
+		endedAt: string;
 	};
 
 	const PROJECTS: readonly Project[] = [
 		{
 			id: 'identity',
 			name: 'Identity',
-			color: '#4cd7f6',
-			defaultTask: 'Reviewing ADR-0008 cookie session flow'
+			color: '#8ed5ff',
+			defaultTask: 'Reviewing ADR-0008 HttpOnly cookie session flow & edge cases'
 		},
 		{
 			id: 'contract',
 			name: 'API Contract',
-			color: '#4edea3',
-			defaultTask: 'Syncing /v1 error vectors with vynno-api'
+			color: '#4de082',
+			defaultTask: 'Syncing /v1/sessions conflict error vectors with vynno-api'
 		},
 		{
 			id: 'insights',
 			name: 'Insights',
-			color: '#adc6ff',
-			defaultTask: 'Tuning weekly timeline hour density'
+			color: '#a5b4fc',
+			defaultTask: 'Tuning weekly timeline hour density for 14-hour workdays'
 		},
 		{
 			id: 'ds',
 			name: 'Design System',
-			color: '#f5a15b',
-			defaultTask: 'Auditing primitive guard tests'
+			color: '#fb923c',
+			defaultTask: 'Auditing primitive guard tests & tabular numeral alignment'
 		}
 	];
 
-	const WEEK_DAYS = [
-		{ day: 'Mon', hours: 6.4, blocks: [{ start: 12, width: 28, color: '#4cd7f6' }, { start: 48, width: 34, color: '#adc6ff' }] },
-		{ day: 'Tue', hours: 7.2, blocks: [{ start: 8, width: 38, color: '#4edea3' }, { start: 54, width: 32, color: '#4cd7f6' }] },
-		{ day: 'Wed', hours: 5.8, blocks: [{ start: 18, width: 24, color: '#f5a15b' }, { start: 46, width: 30, color: '#adc6ff' }] },
-		{ day: 'Thu', hours: 6.9, blocks: [{ start: 10, width: 35, color: '#4cd7f6' }, { start: 52, width: 28, color: '#4edea3' }] }
-	];
-
-	const BASE_TODAY_SEC = 3 * 3600 + 44 * 60; // 03h 44m
+	const BASE_TODAY_SEC = 4 * 3600 + 18 * 60; // 04h 18m
 	const DAILY_GOAL_SEC = 8 * 3600; // 08h 00m
 
 	let selectedProjectId = $state(PROJECTS[0].id);
@@ -58,13 +51,20 @@
 	let running = $state(true);
 	let elapsedSec = $state(0);
 	let committedSec = $state(0);
-	let loggedSessions = $state<LoggedSession[]>([]);
-	let nextId = 1;
+	let commits = $state<CommitEntry[]>([
+		{
+			id: 1,
+			project: PROJECTS[1],
+			task: 'Generated OpenAPI client types from Go handler specs',
+			durationSec: 3420,
+			endedAt: '11:15'
+		}
+	]);
+	let nextId = 2;
 
 	const activeProject = $derived(
 		PROJECTS.find((p) => p.id === selectedProjectId) ?? PROJECTS[0]
 	);
-
 	const totalTodaySec = $derived(BASE_TODAY_SEC + committedSec + (running ? elapsedSec : 0));
 	const progressPct = $derived(Math.min(100, Math.round((totalTodaySec / DAILY_GOAL_SEC) * 100)));
 
@@ -91,17 +91,16 @@
 		if (running) {
 			const recorded = Math.max(1, elapsedSec);
 			committedSec += recorded;
-			const now = new Date();
-			const endLabel = now.toTimeString().slice(0, 5);
-			loggedSessions = [
+			const endedAt = new Date().toTimeString().slice(0, 5);
+			commits = [
 				{
 					id: nextId++,
 					project: activeProject,
 					task: taskNote.trim() || activeProject.defaultTask,
 					durationSec: recorded,
-					timeRange: `ended ${endLabel}`
+					endedAt
 				},
-				...loggedSessions
+				...commits
 			].slice(0, 3);
 			elapsedSec = 0;
 			running = false;
@@ -112,230 +111,169 @@
 	}
 
 	onMount(() => {
-		const interval = setInterval(() => {
+		const timer = setInterval(() => {
 			if (running) elapsedSec += 1;
 		}, 1000);
-		return () => clearInterval(interval);
+		return () => clearInterval(timer);
 	});
 </script>
 
-<div class="grid gap-4 lg:grid-cols-12">
-	<!-- Main Timer Window -->
+<div
+	class="overflow-hidden rounded-xl bg-surface-container shadow-[0_0_0_1px_rgba(255,255,255,0.09)]"
+>
+	<!-- Window chrome with live status -->
 	<div
-		class="overflow-hidden rounded-lg border border-outline-variant bg-surface-container lg:col-span-7"
+		class="flex items-center justify-between border-b border-outline-variant bg-surface-container-low px-4 py-2.5"
 	>
-		<div
-			class="flex items-center justify-between border-b border-outline-variant bg-surface-container-low px-3.5 py-2"
-		>
-			<div class="flex items-center gap-1.5" aria-hidden="true">
-				<span class="size-2.5 rounded-full bg-outline-variant"></span>
-				<span class="size-2.5 rounded-full bg-outline-variant"></span>
-				<span class="size-2.5 rounded-full bg-outline-variant"></span>
-			</div>
-			<span class="font-mono text-[11px] text-on-surface-variant">vynno.localhost/timer</span>
-			<span
-				class="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider {running
-					? 'text-secondary'
-					: 'text-on-surface-variant'}"
-			>
-				<span
-					class="size-1.5 rounded-full {running ? 'bg-secondary animate-pulse' : 'bg-outline'}"
-				></span>
-				{running ? 'Live' : 'Idle'}
-			</span>
+		<div class="flex items-center gap-2 font-mono text-xs text-on-surface-variant">
+			<span class="text-primary">vynno.localhost</span>
+			<span aria-hidden="true">/</span>
+			<span class="text-on-surface">timer</span>
 		</div>
-
-		<div class="space-y-5 p-5">
-			<!-- Project Selector -->
-			<div class="flex flex-wrap items-center justify-between gap-2">
-				<div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Select project">
-					{#each PROJECTS as project (project.id)}
-						{@const active = project.id === selectedProjectId}
-						<button
-							type="button"
-							disabled={running && !active}
-							onclick={() => selectProject(project)}
-							class="focus-ring inline-flex items-center gap-1.5 rounded border px-2.5 py-1 font-mono text-xs transition-colors {active
-								? 'border-primary/60 bg-surface-container-highest text-on-surface'
-								: running
-									? 'cursor-not-allowed border-outline-variant/50 bg-surface-container-low text-on-surface-variant/45'
-									: 'border-outline-variant bg-surface-container-low text-on-surface-variant hover:border-outline hover:text-on-surface'}"
-						>
-							<span
-								class="size-2 rounded-full"
-								style="background-color: {project.color};"
-								aria-hidden="true"
-							></span>
-							{project.name}
-						</button>
-					{/each}
-				</div>
-				{#if running}
-					<span class="font-mono text-[11px] text-on-surface-variant">
-						Stop to switch project
-					</span>
-				{/if}
-			</div>
-
-			<!-- Task note -->
-			<div
-				class="rounded-md border border-outline-variant bg-surface-container-lowest px-3 py-2 font-mono text-xs text-on-surface-variant"
-			>
-				<span class="text-on-surface-variant/60">note:</span>
-				<span class="ml-1.5 text-on-surface">{taskNote}</span>
-			</div>
-
-			<!-- Clock + Primary Action -->
-			<div class="flex flex-wrap items-center justify-between gap-4">
-				<div>
-					<div
-						class="tabular font-mono text-4xl font-medium tracking-tight text-on-surface sm:text-5xl"
-						role="timer"
-						aria-label="Active session duration"
-					>
-						{formatClock(elapsedSec)}
-					</div>
-					<div class="mt-1.5 flex items-center gap-2 font-mono text-xs text-on-surface-variant">
-						<span
-							class="size-2 rounded-full"
-							style="background-color: {activeProject.color};"
-							aria-hidden="true"
-						></span>
-						<span>{running ? 'ACTIVE' : 'READY'} · Project: {activeProject.name}</span>
-					</div>
-				</div>
-
-				<button
-					type="button"
-					onclick={toggleTimer}
-					class="focus-ring press inline-flex h-10 items-center gap-2 rounded-md border px-4 font-mono text-sm font-medium transition-colors {running
-						? 'border-error/50 bg-error-container/70 text-on-error-container hover:bg-error-container'
-						: 'border-primary/50 bg-primary text-on-primary hover:opacity-90'}"
-				>
-					{#if running}
-						<span class="size-2.5 rounded-[2px] bg-current" aria-hidden="true"></span>
-						<span>Stop session</span>
-					{:else}
-						<span aria-hidden="true">▶</span>
-						<span>Start session</span>
-					{/if}
-				</button>
-			</div>
-
-			<!-- TODAY progress bar -->
-			<div class="space-y-2 border-t border-outline-variant pt-4">
-				<div class="flex items-center justify-between font-mono text-xs">
-					<div class="flex items-center gap-2.5">
-						<span class="text-[11px] uppercase tracking-wider text-on-surface-variant">Today</span>
-						<span class="tabular font-medium text-on-surface">{formatHm(totalTodaySec)}</span>
-						<span class="text-secondary">↑ 0.4h vs yesterday</span>
-					</div>
-					<span class="tabular text-on-surface-variant">{progressPct}% · 08h 00m</span>
-				</div>
-				<div class="h-2 w-full overflow-hidden rounded-sm bg-surface-container-lowest">
-					<div
-						class="h-full rounded-sm bg-primary transition-[width] duration-300"
-						style="width: {progressPct}%;"
-					></div>
-				</div>
-			</div>
+		<div class="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.06em]">
+			<span
+				class="size-1.5 rounded-full {running ? 'bg-secondary' : 'bg-outline'}"
+				aria-hidden="true"
+			></span>
+			<span class={running ? 'text-secondary' : 'text-on-surface-variant'}>
+				{running ? 'Session live' : 'Ready'}
+			</span>
 		</div>
 	</div>
 
-	<!-- Companion Insights / Log Window -->
-	<div
-		class="flex flex-col overflow-hidden rounded-lg border border-outline-variant bg-surface-container lg:col-span-5"
-	>
-		<div
-			class="flex items-center justify-between border-b border-outline-variant bg-surface-container-low px-3.5 py-2"
-		>
-			<span class="font-mono text-[11px] text-on-surface-variant">vynno.localhost/insights</span>
-			<span class="font-mono text-[10px] uppercase tracking-wider text-on-surface-variant">
-				Week Rhythm
-			</span>
+	<div class="space-y-5 p-5">
+		<!-- Clock readout + primary toggle -->
+		<div class="flex flex-wrap items-end justify-between gap-4">
+			<div>
+				<div class="font-mono text-[11px] uppercase tracking-[0.06em] text-on-surface-variant">
+					Active clock · 1 open session max
+				</div>
+				<div
+					class="tabular mt-1.5 font-mono text-5xl font-medium leading-none tracking-[-0.03em] text-on-surface sm:text-[3.5rem]"
+					role="timer"
+					aria-label="Active session duration"
+				>
+					{formatClock(elapsedSec)}
+				</div>
+			</div>
+
+			<button
+				type="button"
+				onclick={toggleTimer}
+				class="focus-ring press touch-manipulation inline-flex min-h-[44px] items-center gap-2 rounded-md border px-4 font-mono text-sm font-medium transition-colors duration-150 ease-out {running
+					? 'border-error/45 bg-error-container/75 text-on-error-container hover:bg-error-container'
+					: 'border-primary/40 bg-primary text-on-primary hover:opacity-90'}"
+			>
+				{#if running}
+					<span class="size-2.5 rounded-[2px] bg-current" aria-hidden="true"></span>
+					<span>Stop &amp; log</span>
+				{:else}
+					<span class="ml-0.5" aria-hidden="true">▶</span>
+					<span>Start focus</span>
+				{/if}
+			</button>
 		</div>
 
-		<div class="flex flex-1 flex-col justify-between gap-4 p-4">
-			<!-- Week timeline bars -->
-			<div class="space-y-2.5">
-				<div class="flex items-center justify-between font-mono text-[10px] text-on-surface-variant">
-					<span>08:00</span>
-					<span>12:00</span>
-					<span>16:00</span>
-					<span>20:00</span>
-				</div>
-				<div class="space-y-2">
-					{#each WEEK_DAYS as row (row.day)}
-						<div class="grid grid-cols-[2.2rem_1fr_2.6rem] items-center gap-2 font-mono text-xs">
-							<span class="text-on-surface-variant">{row.day}</span>
-							<div class="relative h-4 rounded-sm bg-surface-container-lowest">
-								{#each row.blocks as block, idx (idx)}
-									<span
-										class="absolute top-0.5 bottom-0.5 rounded-[2px] opacity-85"
-										style="left: {block.start}%; width: {block.width}%; background-color: {block.color};"
-									></span>
-								{/each}
-							</div>
-							<span class="tabular text-right text-on-surface-variant">{row.hours}h</span>
-						</div>
-					{/each}
-
-					<!-- Today row (live) -->
-					<div class="grid grid-cols-[2.2rem_1fr_2.6rem] items-center gap-2 font-mono text-xs">
-						<span class="font-medium text-primary">Now</span>
-						<div
-							class="relative h-4 rounded-sm border border-primary/30 bg-surface-container-lowest"
-						>
-							<span
-								class="absolute top-0.5 bottom-0.5 left-[10%] w-[26%] rounded-[2px] opacity-85"
-								style="background-color: #4cd7f6;"
-							></span>
-							<span
-								class="absolute top-0.5 bottom-0.5 left-[44%] rounded-[2px] transition-[width] duration-300"
-								style="width: {Math.min(44, 10 + Math.floor((committedSec + elapsedSec) / 6))}%; background-color: {activeProject.color};"
-							></span>
-						</div>
-						<span class="tabular text-right font-medium text-on-surface">
-							{(totalTodaySec / 3600).toFixed(1)}h
-						</span>
-					</div>
-				</div>
+		<!-- Project selector -->
+		<div class="space-y-2">
+			<div class="flex items-center justify-between font-mono text-[11px] text-on-surface-variant">
+				<span class="uppercase tracking-[0.06em]">Project</span>
+				<span>{running ? 'Stop session to switch' : 'Select before starting'}</span>
 			</div>
+			<div class="flex flex-wrap gap-1.5" role="group" aria-label="Select project">
+				{#each PROJECTS as project (project.id)}
+					{@const active = project.id === selectedProjectId}
+					<button
+						type="button"
+						disabled={running && !active}
+						aria-pressed={active}
+						onclick={() => selectProject(project)}
+						class="focus-ring touch-manipulation inline-flex min-h-[36px] items-center gap-2 rounded-md border px-3 font-mono text-xs font-medium transition-colors duration-150 ease-out {active
+							? 'border-primary/60 bg-surface-container-highest text-on-surface'
+							: running
+								? 'cursor-not-allowed border-outline-variant/40 bg-surface-container-low text-on-surface-variant/40'
+								: 'border-outline-variant bg-surface-container-low text-on-surface-variant hover:border-outline hover:text-on-surface'}"
+					>
+						<span
+							class="size-2 rounded-full"
+							style="background-color: {project.color};"
+							aria-hidden="true"
+						></span>
+						<span>{project.name}</span>
+					</button>
+				{/each}
+			</div>
+		</div>
 
-			<!-- Recent session commits -->
-			<div class="border-t border-outline-variant pt-3">
+		<!-- Editable task note (16px on coarse pointers to prevent iOS zoom) -->
+		<div>
+			<label
+				for="hero-session-note"
+				class="block font-mono text-[11px] uppercase tracking-[0.06em] text-on-surface-variant"
+			>
+				Session note
+			</label>
+			<input
+				id="hero-session-note"
+				type="text"
+				bind:value={taskNote}
+				placeholder="What are you working on?"
+				class="focus-ring mt-1.5 w-full rounded-md border border-outline-variant bg-surface-container-lowest px-3 py-2 font-mono text-base text-on-surface placeholder:text-on-surface-variant/50 pointer-fine:text-xs"
+			/>
+		</div>
+
+		<!-- Daily goal progress -->
+		<div class="space-y-2 border-t border-outline-variant pt-4">
+			<div class="flex items-center justify-between font-mono text-xs">
+				<div class="flex items-center gap-2">
+					<span class="text-[11px] uppercase tracking-[0.06em] text-on-surface-variant">
+						Today
+					</span>
+					<span class="tabular font-medium text-on-surface">{formatHm(totalTodaySec)}</span>
+				</div>
+				<span class="tabular text-on-surface-variant">{progressPct}% of 08h 00m</span>
+			</div>
+			<div class="h-1.5 w-full overflow-hidden rounded-sm bg-surface-container-lowest">
 				<div
-					class="mb-2 flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-on-surface-variant"
-				>
-					<span>Session log (this visit)</span>
-					<span>1 open session max</span>
-				</div>
-				{#if loggedSessions.length === 0}
-					<p class="font-mono text-xs text-on-surface-variant">
-						Stop the timer to commit a session to today’s log.
-					</p>
-				{:else}
-					<ul class="space-y-1.5">
-						{#each loggedSessions as entry (entry.id)}
-							<li
-								class="flex items-center justify-between gap-2 rounded bg-surface-container-lowest px-2.5 py-1.5 font-mono text-xs"
-							>
-								<span class="flex min-w-0 items-center gap-2">
-									<span
-										class="size-2 shrink-0 rounded-full"
-										style="background-color: {entry.project.color};"
-									></span>
-									<span class="truncate text-on-surface">{entry.project.name}</span>
-									<span class="hidden truncate text-on-surface-variant sm:inline">
-										· {entry.timeRange}
-									</span>
-								</span>
-								<span class="tabular shrink-0 text-primary">{formatClock(entry.durationSec)}</span>
-							</li>
-						{/each}
-					</ul>
-				{/if}
+					class="h-full origin-left rounded-sm bg-primary transition-transform duration-300 ease-out"
+					style="transform: scaleX({progressPct / 100});"
+				></div>
 			</div>
+		</div>
+
+		<!-- Recent commits -->
+		<div class="space-y-1.5 border-t border-outline-variant pt-4">
+			<div
+				class="flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.06em] text-on-surface-variant"
+			>
+				<span>Today’s committed log</span>
+				<span class="tabular">
+					{commits.length} {commits.length === 1 ? 'entry' : 'entries'}
+				</span>
+			</div>
+			<ul class="space-y-1.5" aria-live="polite">
+				{#each commits as entry (entry.id)}
+					<li
+						class="flex items-center justify-between gap-3 rounded-md bg-surface-container-lowest px-3 py-2 font-mono text-xs"
+					>
+						<div class="flex min-w-0 items-center gap-2">
+							<span
+								class="size-2 shrink-0 rounded-full"
+								style="background-color: {entry.project.color};"
+								aria-hidden="true"
+							></span>
+							<span class="shrink-0 text-on-surface">{entry.project.name}</span>
+							<span class="truncate text-on-surface-variant" title={entry.task}>
+								{entry.task}
+							</span>
+						</div>
+						<div class="tabular flex shrink-0 items-center gap-2">
+							<span class="text-on-surface-variant">{entry.endedAt}</span>
+							<span class="text-primary">{formatClock(entry.durationSec)}</span>
+						</div>
+					</li>
+				{/each}
+			</ul>
 		</div>
 	</div>
 </div>

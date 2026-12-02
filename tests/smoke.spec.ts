@@ -28,16 +28,17 @@ test.describe('Vynno Showcase v2', () => {
 	}) => {
 		await page.goto('/');
 
-		const stopButton = page.getByRole('button', { name: /Stop session/i });
+		const stopButton = page.getByRole('button', { name: /Stop & log/i });
 		await expect(stopButton).toBeVisible();
 		await stopButton.click();
 
-		await expect(page.getByRole('button', { name: /Start session/i })).toBeVisible();
-		await expect(page.getByText(/ended \d{2}:\d{2}/)).toBeVisible();
+		await expect(page.getByRole('button', { name: /Start focus/i })).toBeVisible();
+		await expect(page.getByText('2 entries')).toBeVisible();
 
 		const apiProjectBtn = page.getByRole('button', { name: 'API Contract' });
 		await apiProjectBtn.click();
-		await expect(page.getByText('READY · Project: API Contract')).toBeVisible();
+		await expect(apiProjectBtn).toHaveAttribute('aria-pressed', 'true');
+		await expect(page.getByLabel('Session note')).toHaveValue(/vynno-api/);
 	});
 
 	test('guardrails tabs switch content', async ({ page }) => {
