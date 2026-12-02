@@ -71,7 +71,6 @@
 			class="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-outline-variant pt-5 font-mono text-xs text-on-surface-variant"
 		>
 			<span>Side project by Emil Majer · SvelteKit + Go + PostgreSQL</span>
-			<span>Dev-Density Dark · Deployed on Vercel</span>
 		</div>
 	</div>
 </footer>
