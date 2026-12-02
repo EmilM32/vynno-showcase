@@ -1,0 +1,251 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Local production wrapper for Vynno.
+# Place in a sibling directory next to `vynno-api` and `vynno` (e.g. ./vynno-prod/vynno)
+# or override API_DIR / UI_DIR via environment variables.
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+API="${API_DIR:-$ROOT/../vynno-api}"
+UI="${UI_DIR:-$ROOT/../vynno}"
+
+die() {
+	echo "$*" >&2
+	exit 1
+}
+
+usage() {
+	cat <<'EOF'
+Start, stop, or check Vynno local production.
+
+  ./vynno start              API then UI, both detached
+  ./vynno stop               UI then API; Postgres stays up
+  ./vynno stop --postgres    also docker compose stop (volume kept)
+  ./vynno status             healthz, readyz, UI HTTPS
+
+Daily URL: https://vynno.localhost
+
+Does not rebuild. After pulling source, run ./scripts/build in vynno-api and vynno,
+then ./vynno start. Never run `docker compose down -v`.
+EOF
+}
+
+require_repos() {
+	[[ -x "$API/scripts/start" && -x "$API/scripts/stop" ]] ||
+		die "missing $API/scripts/start — expected sibling repo vynno-api"
+	[[ -x "$UI/scripts/start" && -x "$UI/scripts/stop" ]] ||
+		die "missing $UI/scripts/start — expected sibling repo vynno"
+}
+
+cmd_start() {
+	for arg in "$@"; do
+		case "$arg" in
+		--detach | -d) ;;
+		-h | --help)
+			usage
+			exit 0
+			;;
+		*)
+			die "unknown argument: $arg"
+			;;
+		esac
+	done
+	require_repos
+	echo "starting API (Postgres + Mailpit + 127.0.0.1:27182)"
+	"$API/scripts/start" --detach
+	wait_for_api
+	echo "starting UI (Node + Caddy; sudo for ports 80 and 443)"
+	"$UI/scripts/start" --detach
+	wait_for_ui
+	echo
+	echo "open     https://vynno.localhost"
+	echo "mailpit  http://127.0.0.1:8025"
+	echo "logs     $API/logs/api.log"
+	echo "         $UI/logs/spa.log"
+	echo
+	cmd_status
+}
+
+cmd_stop() {
+	local stop_pg=0
+	for arg in "$@"; do
+		case "$arg" in
+		--postgres) stop_pg=1 ;;
+		-h | --help)
+			usage
+			exit 0
+			;;
+		*)
+			die "unknown argument: $arg"
+			;;
+		esac
+	done
+	require_repos
+	echo "stopping UI"
+	"$UI/scripts/stop"
+	if [[ "$stop_pg" -eq 1 ]]; then
+		echo "stopping API + Postgres (volume kept)"
+		"$API/scripts/stop" --postgres
+	else
+		echo "stopping API (Postgres stays up)"
+		"$API/scripts/stop"
+	fi
+}
+
+wait_for_api() {
+	local i
+	for i in $(seq 1 40); do
+		if curl -sf --ipv4 -m 1 'http://127.0.0.1:27182/healthz' >/dev/null 2>&1; then
+			return 0
+		fi
+		sleep 0.25
+	done
+	die "vynno-api is not up at http://127.0.0.1:27182 — check $API/logs/api.log then ./vynno status"
+}
+
+wait_for_ui() {
+	local i line code
+	for i in $(seq 1 40); do
+		line="$(https_get)"
+		code="${line%%$'\t'*}"
+		case "$code" in
+		2?? | 3??)
+			return 0
+			;;
+		esac
+		sleep 0.25
+	done
+	die "UI did not become ready at https://vynno.localhost — check Caddy (sudo for :443) then ./vynno status"
+}
+
+http_get() {
+	local url="$1"
+	shift
+	local tmp code
+	tmp="$(mktemp)"
+	code="$(curl -sS -4 -m 3 -o "$tmp" -w '%{http_code}' "$@" "$url" 2>/dev/null || true)"
+	if [[ -z "$code" ]]; then
+		code=000
+	fi
+	printf '%s\t' "$code"
+	tr -d '\n' <"$tmp"
+	rm -f "$tmp"
+	printf '\n'
+}
+
+https_get() {
+	http_get 'https://vynno.localhost/' -k
+}
+
+cmd_status() {
+	if [[ $# -ne 0 ]]; then
+		die "unknown argument: $1"
+	fi
+	local ok=0
+	local line code body
+
+	line="$(http_get 'http://127.0.0.1:27182/healthz')"
+	code="${line%%$'\t'*}"
+	body="${line#*$'\t'}"
+	if [[ "$code" == "200" ]]; then
+		printf 'healthz  ok    %s  %s\n' "$code" "$body"
+	elif [[ "$code" == "000" ]]; then
+		printf 'healthz  down  connection refused\n'
+		ok=1
+	else
+		printf 'healthz  down  HTTP %s  %s\n' "$code" "$body"
+		ok=1
+	fi
+
+	line="$(http_get 'http://127.0.0.1:27182/readyz')"
+	code="${line%%$'\t'*}"
+	body="${line#*$'\t'}"
+	if [[ "$code" == "200" ]]; then
+		printf 'readyz   ok    %s  %s\n' "$code" "$body"
+	elif [[ "$code" == "000" ]]; then
+		printf 'readyz   down  connection refused\n'
+		ok=1
+	elif [[ "$code" == "503" ]]; then
+		printf 'readyz   down  HTTP 503  API up, database down\n'
+		ok=1
+	else
+		printf 'readyz   down  HTTP %s  %s\n' "$code" "$body"
+		ok=1
+	fi
+
+	line="$(https_get)"
+	code="${line%%$'\t'*}"
+	case "$code" in
+	2?? | 3??)
+		local ver
+		ver="$(curl -sk -4 -o /dev/null -w '%{http_version}' --http2 'https://vynno.localhost/' 2>/dev/null || true)"
+		if [[ -n "$ver" ]]; then
+			printf 'ui       ok    %s  HTTP/%s  https://vynno.localhost/\n' "$code" "$ver"
+		else
+			printf 'ui       ok    %s  https://vynno.localhost/\n' "$code"
+		fi
+		;;
+	000)
+		line="$(http_get 'http://127.0.0.1/' -H 'Host: vynno.localhost')"
+		code="${line%%$'\t'*}"
+		case "$code" in
+		2?? | 3??)
+			printf 'ui       down  HTTPS failed on :443 (Caddy :80 is redirecting)\n'
+			;;
+		000)
+			line="$(http_get 'http://127.0.0.1:27180/')"
+			code="${line%%$'\t'*}"
+			case "$code" in
+			2?? | 3??)
+				printf 'ui       down  Caddy not listening (Node is on :27180)\n'
+				;;
+			*)
+				printf 'ui       down  connection refused\n'
+				;;
+			esac
+			;;
+		*)
+			printf 'ui       down  HTTP %s  http://vynno.localhost/\n' "$code"
+			;;
+		esac
+		ok=1
+		;;
+	502)
+		printf 'ui       down  HTTP 502  Caddy up, Node not ready on :27180\n'
+		ok=1
+		;;
+	*)
+		printf 'ui       down  HTTP %s  https://vynno.localhost/\n' "$code"
+		ok=1
+		;;
+	esac
+
+	exit "$ok"
+}
+
+if [[ $# -eq 0 ]]; then
+	usage
+	exit 0
+fi
+
+case "$1" in
+start)
+	shift
+	cmd_start "$@"
+	;;
+stop)
+	shift
+	cmd_stop "$@"
+	;;
+status)
+	shift
+	cmd_status "$@"
+	;;
+-h | --help)
+	usage
+	exit 0
+	;;
+*)
+	die "unknown command: $1"
+	;;
+esac

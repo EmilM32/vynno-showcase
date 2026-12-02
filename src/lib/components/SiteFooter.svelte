@@ -25,6 +25,7 @@
 					<li><a href="/" class="hover:text-on-surface">Overview</a></li>
 					<li><a href="/architecture" class="hover:text-on-surface">Architecture &amp; MCP</a></li>
 					<li><a href="/lab" class="hover:text-on-surface">AI Engineering Lab</a></li>
+					<li><a href="/run" class="hover:text-on-surface">Run Locally</a></li>
 				</ul>
 			</div>
 

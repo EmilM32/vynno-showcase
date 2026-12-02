@@ -139,6 +139,12 @@
 		<p class="text-body-md text-on-surface-variant">
 			Because Vynno is both a daily tool and an AI engineering playground, production and development
 			never share ports, build directories, or databases.
+			<a
+				href="/run"
+				class="focus-ring font-mono text-xs text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary"
+			>
+				See the local setup guide →
+			</a>
 		</p>
 	</div>
 

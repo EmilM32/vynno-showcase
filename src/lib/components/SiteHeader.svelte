@@ -5,7 +5,8 @@
 	const NAV_ITEMS = [
 		{ href: '/', label: 'Overview' },
 		{ href: '/architecture', label: 'Architecture' },
-		{ href: '/lab', label: 'AI Lab' }
+		{ href: '/lab', label: 'AI Lab' },
+		{ href: '/run', label: 'Run Locally' }
 	] as const;
 
 	let mobileOpen = $state(false);

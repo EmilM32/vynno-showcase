@@ -12,6 +12,7 @@ Deployed on **Vercel** (`@sveltejs/adapter-vercel`).
 - `/` — Case study overview with an interactive live timer workbench, product highlights, architecture summary, guardrails explorer, and Vercel ISR project pulse
 - `/architecture` — Two-repo boundary, local HTTPS runtime, read-only MCP, selected ADRs, and interactive `archify` diagrams
 - `/lab` — Write-first workflow, human vs. agent ownership, automated guardrails, and lessons learned
+- `/run` — Step-by-step guide to running Vynno locally (HTTPS behind Caddy or dev playground) plus the downloadable `./vynno` wrapper script
 
 ## Stack
 

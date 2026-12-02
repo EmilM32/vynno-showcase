@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('Vynno Showcase v2', () => {
-	test('renders all three routes without errors', async ({ page }) => {
+	test('renders all four routes without errors', async ({ page }) => {
 		const errors: string[] = [];
 		page.on('pageerror', (err) => errors.push(err.message));
 
@@ -20,7 +20,28 @@ test.describe('Vynno Showcase v2', () => {
 			page.getByRole('heading', { level: 1, name: 'Write it down, then let the agent build.' })
 		).toBeVisible();
 
+		await page.getByRole('link', { name: 'Run Locally', exact: true }).first().click();
+		await expect(page).toHaveURL(/\/run$/);
+		await expect(
+			page.getByRole('heading', { level: 1, name: 'Run Vynno on your own machine.' })
+		).toBeVisible();
+
 		expect(errors).toEqual([]);
+	});
+
+	test('run page switches between local production and dev playground modes', async ({ page }) => {
+		await page.goto('/run');
+
+		await expect(page.getByText('cp .env.production.example .env.production')).toBeVisible();
+		await expect(page.getByRole('link', { name: /Download \.\/vynno script/i })).toHaveAttribute(
+			'href',
+			'/scripts/vynno'
+		);
+
+		await page.getByRole('tab', { name: 'Dev Playground' }).click();
+		const devPanel = page.getByRole('tabpanel', { name: 'Dev Playground' });
+		await expect(devPanel).toBeVisible();
+		await expect(devPanel.getByText('npm run dev')).toBeVisible();
 	});
 
 	test('interactive hero timer stops, logs a session, and allows project switching', async ({
