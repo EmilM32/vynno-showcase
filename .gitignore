@@ -1,4 +1,14 @@
-skills-lock.json
-.agents
-.claude
+node_modules/
+.svelte-kit/
+.vercel/
+build/
+dist/
+test-results/
+playwright-report/
+.env
+.env.*
+!.env.example
 .DS_Store
+.agents/
+.claude/
+.grok/
