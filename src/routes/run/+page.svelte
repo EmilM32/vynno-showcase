@@ -2,94 +2,11 @@
 	import { page } from '$app/state';
 	import CaseTabs from '$lib/components/CaseTabs.svelte';
 	import CodeBlock from '$lib/components/CodeBlock.svelte';
+	import AgentSetup from '$lib/components/AgentSetup.svelte';
+	import { modes, prerequisites, setup, type Mode } from '$lib/setup';
 
-	const modes = [
-		{ id: 'prod', label: 'Local Production (HTTPS)' },
-		{ id: 'dev', label: 'Dev Playground' }
-	] as const;
-	type Mode = (typeof modes)[number]['id'];
 	let mode = $state<Mode>('prod');
-
-	const PREREQS = [
-		{
-			name: 'Docker & Compose',
-			detail: 'Runs PostgreSQL (127.0.0.1:5433) and Mailpit (SMTP :1025, UI :8025).'
-		},
-		{
-			name: 'Go',
-			detail: 'Builds and runs vynno-api (Go 1.24+).'
-		},
-		{
-			name: 'Node.js',
-			detail: 'Runs the SvelteKit adapter-node server and Vite dev server.'
-		},
-		{
-			name: 'Caddy',
-			detail: 'Local HTTPS reverse proxy for https://vynno.localhost (brew install caddy). Only needed for Local Production.'
-		}
-	];
-
-	const CLONE_SNIPPET = `mkdir vynno-workspace && cd vynno-workspace
-git clone https://github.com/EmilM32/vynno-api.git
-git clone https://github.com/EmilM32/vynno.git`;
-
-	const ENV_PROD_SNIPPET = `# Backend (vynno-api)
-cd vynno-api
-cp .env.example .env
-
-# Frontend (vynno)
-cd ../vynno
-cp .env.example .env
-cp .env.development.example .env.development
-cp .env.production.example .env.production`;
-
-	const ENV_DEV_SNIPPET = `# Backend (vynno-api)
-cd vynno-api
-cp .env.example .env
-
-# Frontend (vynno)
-cd ../vynno
-cp .env.example .env
-cp .env.development.example .env.development`;
-
-	const BUILD_PROD_SNIPPET = `# 1. Build Go API binary (bin/vynno-api)
-cd vynno-api
-./scripts/build
-
-# 2. Install deps and build SvelteKit adapter-node bundle (build/)
-cd ../vynno
-npm install
-./scripts/build`;
-
-	const START_PROD_SNIPPET = `# 1. Start API first (Postgres + Mailpit + Go API on 127.0.0.1:27182)
-cd vynno-api
-./scripts/start --detach
-
-# 2. Start UI (Node on 127.0.0.1:27180 + Caddy on :80/:443 — prompts for sudo)
-cd ../vynno
-./scripts/start --detach
-
-# 3. Once after the first HTTPS start: trust Caddy's local root CA, then restart your browser
-./scripts/trust-caddy`;
-
-	const STOP_PROD_SNIPPET = `# Stop UI (Node + Caddy)
-cd vynno && ./scripts/stop
-
-# Stop API (keeps Postgres running; add --postgres to also stop Compose containers)
-cd ../vynno-api && ./scripts/stop`;
-
-	const START_DEV_SNIPPET = `# Terminal 1 — Playground API on 127.0.0.1:8081 (database: vynno_dev + Mailpit)
-cd vynno-api
-./scripts/dev
-
-# Optional (another terminal) — Seed demo accounts (alexdev@vynno.local / local-dev-password)
-cd vynno-api
-./scripts/seed
-
-# Terminal 2 — Vite dev server on http://localhost:5173
-cd vynno
-npm install
-npm run dev`;
+	const requirements = $derived(prerequisites.filter((item) => mode === 'prod' || !item.productionOnly));
 
 	const wrapperInstallSnippet = $derived(
 		`# From inside vynno-workspace/ (next to vynno-api/ and vynno/)
@@ -174,58 +91,67 @@ chmod +x vynno`
 </svelte:head>
 
 <!-- Header -->
-<section class="border-b border-outline-variant">
-	<div class="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
+<section>
+	<div class="mx-auto max-w-6xl px-4 pt-12 pb-6 sm:px-6 sm:pt-16">
 		<div class="max-w-3xl space-y-4">
 			<p class="font-mono text-xs uppercase tracking-wider text-primary">Run Locally</p>
 			<h1 class="text-4xl font-[550] leading-[1.06] tracking-[-0.045em] text-balance text-on-surface sm:text-5xl lg:text-6xl">
 				Run Vynno on your own machine.
 			</h1>
 			<p class="text-base leading-relaxed text-on-surface-variant sm:text-lg">
-				I use Caddy and local HTTPS for my daily sessions. To try the app with sample projects,
-				choose the dev playground. It runs in a separate database.
+				Use local HTTPS for daily sessions or try the playground with a separate database.
 			</p>
 		</div>
 	</div>
 </section>
 
-<!-- Prerequisites -->
-<section class="mx-auto max-w-6xl px-4 pt-12 sm:px-6" aria-labelledby="prereqs-heading">
-	<div class="max-w-2xl space-y-2">
-		<p class="font-mono text-xs uppercase tracking-wider text-primary">01 · Prerequisites</p>
-		<h2 id="prereqs-heading" class="text-headline-lg text-on-surface">What you need installed</h2>
-		<p class="text-body-md text-on-surface-variant">
-			No <code class="font-mono text-xs text-on-surface">/etc/hosts</code> edits are needed:
-			<code class="font-mono text-xs text-on-surface">*.localhost</code> resolves to loopback by
-			specification (RFC 6761).
-		</p>
-	</div>
-
-	<div class="mt-7 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-		{#each PREREQS as item (item.name)}
-			<div class="border-t border-outline-variant/70 pt-4">
-				<div class="text-base font-medium text-on-surface">{item.name}</div>
-				<p class="mt-2 text-sm leading-relaxed text-on-surface-variant">{item.detail}</p>
-			</div>
-		{/each}
-	</div>
-</section>
-
-<!-- Mode Switcher & Walkthrough -->
-<section class="mx-auto max-w-6xl px-4 pt-14 sm:px-6" aria-labelledby="setup-heading">
-	<div class="mb-4">
-		<div class="max-w-2xl space-y-2">
-			<p class="font-mono text-xs uppercase tracking-wider text-primary">02 · Setup Guide</p>
-			<h2 id="setup-heading" class="text-headline-lg text-on-surface">
-				Step-by-step walkthrough
-			</h2>
-			<p class="text-body-md text-on-surface-variant">
-				Production and dev use separate ports, build directories, and Postgres databases — you can
-				even run both at the same time without editing <code class="font-mono text-xs text-on-surface">.env</code>.
-			</p>
-		</div>
-	</div>
+<div class="mx-auto max-w-6xl px-4 sm:px-6">
 	<CaseTabs label="Run mode" items={modes} bind:value={mode}>
+		{#key mode}
+			<AgentSetup {mode} />
+		{/key}
+
+		<!-- Prerequisites -->
+		<section class="pt-10" aria-labelledby="prereqs-heading">
+			<div class="max-w-2xl space-y-2">
+				<p class="font-mono text-xs uppercase tracking-wider text-primary">01 · Prerequisites</p>
+				<h2 id="prereqs-heading" class="text-headline-lg text-on-surface">What you need installed</h2>
+				<p class="text-body-md text-on-surface-variant">
+					No <code class="font-mono text-xs text-on-surface">/etc/hosts</code> edits are needed:
+					<code class="font-mono text-xs text-on-surface">*.localhost</code> resolves to loopback by
+					specification (RFC 6761).
+				</p>
+			</div>
+
+			<div class="mt-7 grid gap-6 sm:grid-cols-2 {mode === 'prod' ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}">
+				{#each requirements as item (item.name)}
+					<div class="border-t border-outline-variant/70 pt-4">
+						<div class="text-base font-medium text-on-surface">{item.name}</div>
+						<p class="mt-2 text-sm leading-relaxed text-on-surface-variant">{item.detail}</p>
+					</div>
+				{/each}
+			</div>
+		</section>
+
+		{@render walkthrough()}
+	</CaseTabs>
+</div>
+
+{#snippet walkthrough()}
+	<!-- Manual setup -->
+	<section class="pt-14" aria-labelledby="setup-heading">
+		<div class="mb-6">
+			<div class="max-w-2xl space-y-2">
+				<p class="font-mono text-xs uppercase tracking-wider text-primary">02 · Setup Guide</p>
+				<h2 id="setup-heading" class="text-headline-lg text-on-surface">
+					Step-by-step walkthrough
+				</h2>
+				<p class="text-body-md text-on-surface-variant">
+					After cloning, run each block from <code class="font-mono text-xs text-on-surface">vynno-workspace</code>,
+					the directory containing both repositories.
+				</p>
+			</div>
+		</div>
 		{#if mode === 'prod'}
 			<div class="space-y-8">
 				<!-- Step 1 -->
@@ -240,7 +166,7 @@ chmod +x vynno`
 						</p>
 					</div>
 					<div class="lg:col-span-8">
-						<CodeBlock label="Clone sibling repos" code={CLONE_SNIPPET} />
+						<CodeBlock label="Clone sibling repos" code={setup.clone} />
 					</div>
 				</div>
 
@@ -257,7 +183,7 @@ chmod +x vynno`
 						</p>
 					</div>
 					<div class="space-y-4 lg:col-span-8">
-						<CodeBlock label="Initialize .env files" code={ENV_PROD_SNIPPET} />
+						<CodeBlock label="Initialize .env files" code={setup.env.prod} />
 						<div class="border-t border-outline-variant/70 pt-4">
 							<div class="font-mono text-[11px] uppercase tracking-wider text-on-surface-variant">
 								Defaults included in the templates
@@ -287,7 +213,7 @@ chmod +x vynno`
 						</p>
 					</div>
 					<div class="lg:col-span-8">
-						<CodeBlock label="One-time build" code={BUILD_PROD_SNIPPET} />
+						<CodeBlock label="One-time build" code={setup.build} />
 					</div>
 				</div>
 
@@ -303,8 +229,9 @@ chmod +x vynno`
 						</p>
 					</div>
 					<div class="space-y-3 lg:col-span-8">
-						<CodeBlock label="Start & trust local CA" code={START_PROD_SNIPPET} />
-						<CodeBlock label="Stop when done" code={STOP_PROD_SNIPPET} />
+						<CodeBlock label="Start API, then UI" code={[setup.startApi, setup.startUi].join('\n')} />
+						<CodeBlock label="First start on macOS only · Trust Caddy’s local CA" code={setup.trust} />
+						<CodeBlock label="Stop when done" code={setup.stop} />
 					</div>
 				</div>
 
@@ -353,8 +280,8 @@ chmod +x vynno`
 						</p>
 					</div>
 					<div class="space-y-3 lg:col-span-8">
-						<CodeBlock label="Clone sibling repos" code={CLONE_SNIPPET} />
-						<CodeBlock label="Copy dev templates" code={ENV_DEV_SNIPPET} />
+						<CodeBlock label="Clone sibling repos" code={setup.clone} />
+						<CodeBlock label="Copy dev templates" code={setup.env.dev} />
 					</div>
 				</div>
 
@@ -363,19 +290,20 @@ chmod +x vynno`
 						<div class="font-mono text-xs text-primary">Step 2</div>
 						<h3 class="text-sm font-semibold text-on-surface">Run playground API &amp; Vite</h3>
 						<p class="text-xs leading-relaxed text-on-surface-variant">
-							<code class="font-mono text-on-surface">./scripts/seed</code> populates sample
-							projects and focus sessions on <code class="font-mono text-on-surface">vynno_dev</code>
-							so you can explore the app immediately without registering.
+							Use separate terminals for the API and Vite. To load optional demo data, run
+							<code class="font-mono text-on-surface">{setup.seed}</code> before starting the API.
+							<strong class="text-on-surface">This erases existing playground data.</strong>
 						</p>
 					</div>
-					<div class="lg:col-span-8">
-						<CodeBlock label="Start dev servers" code={START_DEV_SNIPPET} />
+					<div class="space-y-3 lg:col-span-8">
+						<CodeBlock label="Terminal 1 · API on port 8081" code={setup.devApi} />
+						<CodeBlock label="Terminal 2 · Vite" code={setup.devUi} />
 					</div>
 				</div>
 			</div>
 		{/if}
-	</CaseTabs>
-</section>
+	</section>
+{/snippet}
 
 <!-- One-command wrapper script -->
 <section class="mx-auto max-w-6xl px-4 pt-14 sm:px-6" aria-labelledby="wrapper-heading">
