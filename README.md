@@ -16,6 +16,12 @@ Deployed on **Vercel** (`@sveltejs/adapter-vercel`).
 
 The demo starts when the overview mounts. Its timer and log stay in memory and reset on reload. The request examples illustrate the documented 201 and 409 responses without connecting to a running Vynno API.
 
+## Local setup with a coding agent
+
+On `/run`, select a mode and copy the prompt into an agent with local terminal access. The [`/setup.md` endpoint](./src/routes/setup.md/+server.ts) serves plain Markdown. If the agent cannot fetch the URL, paste the Markdown into the session.
+
+The walkthrough and agent guide share prerequisites and shell commands in [`src/lib/setup.ts`](./src/lib/setup.ts). Keep the optional playground seed separate from the start commands because it replaces existing playground data.
+
 ## Stack
 
 - **SvelteKit** (Svelte 5 runes) + **TypeScript**
