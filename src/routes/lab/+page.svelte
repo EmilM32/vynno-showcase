@@ -49,22 +49,22 @@
 
 	const LESSONS = [
 		{
-			title: 'Prose rules decay; test guards hold.',
+			title: 'A test for the shared button',
 			detail:
 				'Telling an agent "please use Button.svelte" works for two turns. Adding primitives.guard.test.ts to Husky made raw controls and hex colors impossible to merge.'
 		},
 		{
-			title: 'Isolate your daily driver from your AI playground.',
+			title: 'A separate database for experiments',
 			detail:
 				'Early experiments risked corrupting real focus data or breaking localhost:443. Separating vynno vs vynno_dev and build/ vs .svelte-kit/e2e-build removed that fear completely.'
 		},
 		{
-			title: 'Two repos need a mechanical seam.',
+			title: 'Keeping two copies of the contract in sync',
 			detail:
 				'Without sync-contract --check, frontend mocks silently diverge from Go handlers. Making docs/api-contract.md canonical turned cross-repo agent work from guesswork into verification.'
 		},
 		{
-			title: 'Small, indexable docs beat one giant prompt.',
+			title: 'One design note per topic',
 			detail:
 				'Splitting docs/design-system/ into short topic files (buttons.md, colors.md, motion.md) lets agents load only the exact rules for the component they are editing.'
 		}
@@ -84,13 +84,12 @@
 	<div class="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
 		<div class="max-w-3xl space-y-4">
 			<p class="font-mono text-xs uppercase tracking-wider text-primary">AI Engineering Lab</p>
-			<h1 class="text-3xl font-semibold tracking-tight text-on-surface sm:text-5xl">
+			<h1 class="text-4xl font-[550] leading-[1.06] tracking-[-0.045em] text-balance text-on-surface sm:text-5xl lg:text-6xl">
 				Write it down, then let the agent build.
 			</h1>
 			<p class="text-base leading-relaxed text-on-surface-variant sm:text-lg">
-				Agents write. I review. The product still has to work. Vynno is a deliberate experiment in
-				delegating implementation to AI while keeping architecture, UX polish, and data integrity
-				under human control.
+				I use AI agents to implement changes across the frontend and API. I decide how Vynno
+				should feel, review the diff and turn repeated mistakes into tests.
 			</p>
 		</div>
 	</div>
@@ -107,18 +106,18 @@
 			href="/diagrams/write-first.html"
 			target="_blank"
 			rel="noreferrer"
-			class="focus-ring font-mono text-xs text-primary hover:underline"
+			class="focus-ring pr-1.5 font-mono text-xs text-primary hover:underline"
 		>
-			Open write-first diagram ↗
+			Open write-first diagram <span aria-hidden="true" class="inline-block -rotate-45">→</span>
 		</a>
 	</div>
 
-	<div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+	<div class="mt-7 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
 		{#each LOOP_STEPS as item (item.step)}
-			<div class="rounded-lg border border-outline-variant bg-surface-container p-4">
+			<div class="border-t border-outline-variant/70 pt-4">
 				<div class="font-mono text-xs text-primary">{item.step}</div>
 				<h3 class="mt-1.5 text-sm font-semibold text-on-surface">{item.title}</h3>
-				<p class="mt-1.5 text-xs leading-relaxed text-on-surface-variant">{item.body}</p>
+				<p class="mt-2 text-sm leading-relaxed text-on-surface-variant [overflow-wrap:anywhere]">{item.body}</p>
 			</div>
 		{/each}
 	</div>
@@ -155,11 +154,11 @@
 	<div class="max-w-2xl space-y-2">
 		<p class="font-mono text-xs uppercase tracking-wider text-primary">03 · Automated Gates</p>
 		<h2 id="gates-heading" class="text-headline-lg text-on-surface">
-			Guardrails that actually hold
+			Three checks I run before shipping
 		</h2>
 		<p class="text-body-md text-on-surface-variant">
-			Instead of repeating instructions in chat, every recurring failure mode was turned into a fast
-			local check or git hook.
+			A raw HTML button in a view is an easy mistake to miss in review. Here’s the check that
+			catches it, alongside two examples from the API.
 		</p>
 	</div>
 
@@ -179,9 +178,9 @@
 
 	<div class="mt-6 grid gap-4 md:grid-cols-2">
 		{#each LESSONS as lesson (lesson.title)}
-			<article class="rounded-lg border border-outline-variant bg-surface-container-low p-5">
+			<article class="border-t border-outline-variant/60 py-5">
 				<h3 class="text-sm font-semibold text-on-surface">{lesson.title}</h3>
-				<p class="mt-2 text-xs leading-relaxed text-on-surface-variant">{lesson.detail}</p>
+				<p class="mt-2 text-sm leading-relaxed text-on-surface-variant [overflow-wrap:anywhere]">{lesson.detail}</p>
 			</article>
 		{/each}
 	</div>
@@ -208,7 +207,7 @@
 				rel="noreferrer"
 				class="focus-ring rounded-md border border-outline-variant bg-surface-container-high px-3 py-2 text-on-surface hover:border-outline"
 			>
-				Working Agreement ↗
+				Working Agreement <span aria-hidden="true" class="inline-block -rotate-45">→</span>
 			</a>
 			<a
 				href="https://github.com/EmilM32/vynno/blob/main/docs/open.md"
@@ -216,7 +215,7 @@
 				rel="noreferrer"
 				class="focus-ring rounded-md border border-outline-variant bg-surface-container-high px-3 py-2 text-on-surface hover:border-outline"
 			>
-				Open Work ↗
+				Open Work <span aria-hidden="true" class="inline-block -rotate-45">→</span>
 			</a>
 		</div>
 	</div>

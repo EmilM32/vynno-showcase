@@ -31,7 +31,7 @@
 		<div
 			class="flex items-center justify-between gap-3 border-b border-outline-variant bg-surface-container-low px-3.5 py-2"
 		>
-			<div class="flex items-center gap-2 font-mono text-[11px] text-on-surface-variant">
+			<div class="flex min-w-0 flex-wrap items-center gap-2 [overflow-wrap:anywhere] font-mono text-[11px] text-on-surface-variant">
 				<span>{label}</span>
 				{#if lang}
 					<span class="rounded border border-outline-variant px-1.5 py-0.5 text-[10px] uppercase">
@@ -42,7 +42,7 @@
 			<button
 				type="button"
 				onclick={copy}
-				class="focus-ring press inline-flex items-center gap-1.5 rounded border border-outline-variant bg-surface-container px-2 py-1 font-mono text-[11px] text-on-surface-variant transition-colors hover:border-outline hover:text-on-surface"
+				class="focus-ring press inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded border border-outline-variant bg-surface-container px-2 py-1 font-mono text-[11px] text-on-surface-variant transition-colors hover:border-outline hover:text-on-surface"
 				aria-label={copied ? 'Copied to clipboard' : `Copy ${label}`}
 			>
 				{#if copied}
@@ -57,7 +57,7 @@
 			<button
 				type="button"
 				onclick={copy}
-				class="focus-ring press inline-flex items-center gap-1.5 rounded border border-outline-variant bg-surface-container px-2 py-0.5 font-mono text-[11px] text-on-surface-variant transition-colors hover:border-outline hover:text-on-surface"
+				class="focus-ring press inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded border border-outline-variant bg-surface-container px-2 py-0.5 font-mono text-[11px] text-on-surface-variant transition-colors hover:border-outline hover:text-on-surface"
 				aria-label={copied ? 'Copied to clipboard' : 'Copy snippet'}
 			>
 				{#if copied}
@@ -69,5 +69,5 @@
 		</div>
 	{/if}
 
-	<pre class="overflow-x-auto p-3.5 font-mono text-xs leading-relaxed text-on-surface"><code>{code}</code></pre>
+	<pre class="whitespace-pre-wrap [overflow-wrap:anywhere] p-3.5 font-mono text-xs leading-relaxed text-on-surface"><code>{code}</code></pre>
 </div>
