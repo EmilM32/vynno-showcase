@@ -9,10 +9,12 @@ Deployed on **Vercel** (`@sveltejs/adapter-vercel`).
 
 ## Routes
 
-- `/` — Case study overview with an interactive live timer workbench, product highlights, architecture summary, guardrails explorer, and Vercel ISR project pulse
-- `/architecture` — Two-repo boundary, local HTTPS runtime, read-only MCP, selected ADRs, and interactive `archify` diagrams
+- `/` — Compare two sample days with 4h 18m of work, browse product screenshots, try a local-only session timer, and inspect example API requests and automated checks
+- `/architecture` — First and concurrent session starts, two-repo boundary, local HTTPS runtime, read-only MCP, selected ADRs, and interactive `archify` diagrams
 - `/lab` — Write-first workflow, human vs. agent ownership, automated guardrails, and lessons learned
 - `/run` — Step-by-step guide to running Vynno locally (HTTPS behind Caddy or dev playground) plus the downloadable `./vynno` wrapper script
+
+The demo starts when the overview mounts. Its timer and log stay in memory and reset on reload. The request examples illustrate the documented 201 and 409 responses without connecting to a running Vynno API.
 
 ## Stack
 
@@ -32,7 +34,8 @@ npm run dev
 ```sh
 npm run check     # svelte-kit sync + svelte-check
 npm run build     # production build for Vercel
-npm run test:e2e  # Playwright smoke tests
+npx playwright install chromium  # once per environment
+npm run test:e2e  # Playwright tests against the production build
 ```
 
 ## Diagrams

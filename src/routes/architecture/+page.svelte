@@ -1,4 +1,6 @@
 <script lang="ts">
+	import SessionPath from '$lib/components/SessionPath.svelte';
+
 	const BOUNDARY_ROWS = [
 		{
 			area: 'UI & Design System',
@@ -117,17 +119,23 @@
 	<div class="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
 		<div class="max-w-3xl space-y-4">
 			<p class="font-mono text-xs uppercase tracking-wider text-primary">Architecture</p>
-			<h1 class="text-3xl font-semibold tracking-tight text-on-surface sm:text-5xl">
+			<h1 class="text-4xl font-[550] leading-[1.06] tracking-[-0.045em] text-balance text-on-surface sm:text-5xl lg:text-6xl">
 				Two repositories. One contract. One machine.
 			</h1>
 			<p class="text-base leading-relaxed text-on-surface-variant sm:text-lg">
-				Vynno splits cleanly along the HTTP boundary: a SvelteKit UI repository and a Go API
-				repository sharing a single canonical contract, running locally over HTTPS with zero cloud
-				lock-in.
+				I run the SvelteKit frontend and the Go API on the same machine. The API owns the
+				session rules. The frontend turns those sessions into a picture of my week.
 			</p>
 		</div>
 	</div>
 </section>
+
+<div class="mx-auto max-w-6xl px-4 pt-14 sm:px-6">
+	<SessionPath />
+	<a href="/diagrams/start-session.html" target="_blank" rel="noreferrer" class="focus-ring mt-5 inline-block py-3 text-sm text-primary hover:underline">
+		Full sequence diagram <span aria-hidden="true" class="inline-block -rotate-45">→</span>
+	</a>
+</div>
 
 <!-- Runtime Path -->
 <section class="mx-auto max-w-6xl px-4 pt-14 sm:px-6" aria-labelledby="runtime-heading">
@@ -150,24 +158,24 @@
 
 	<div class="mt-6 grid gap-4 md:grid-cols-2">
 		<div class="rounded-lg border border-outline-variant bg-surface-container p-5">
-			<div class="flex items-center justify-between">
+			<div class="flex flex-wrap items-center justify-between gap-2">
 				<span class="font-mono text-xs font-medium text-secondary">Daily Production</span>
 				<span class="font-mono text-[11px] text-on-surface-variant">https://vynno.localhost</span>
 			</div>
 			<ul class="mt-4 space-y-2.5 font-mono text-xs text-on-surface-variant">
-				<li class="flex justify-between border-b border-outline-variant/60 pb-2">
+				<li class="flex justify-between gap-3 [overflow-wrap:anywhere] border-b border-outline-variant/60 pb-2">
 					<span>TLS / Reverse Proxy</span>
 					<span class="text-on-surface">Caddy (:80 / :443, HTTP/2+3)</span>
 				</li>
-				<li class="flex justify-between border-b border-outline-variant/60 pb-2">
+				<li class="flex justify-between gap-3 [overflow-wrap:anywhere] border-b border-outline-variant/60 pb-2">
 					<span>SPA Process</span>
 					<span class="text-on-surface">adapter-node (127.0.0.1:27180)</span>
 				</li>
-				<li class="flex justify-between border-b border-outline-variant/60 pb-2">
+				<li class="flex justify-between gap-3 [overflow-wrap:anywhere] border-b border-outline-variant/60 pb-2">
 					<span>API Process</span>
 					<span class="text-on-surface">bin/vynno-api (:27182)</span>
 				</li>
-				<li class="flex justify-between">
+				<li class="flex justify-between gap-3 [overflow-wrap:anywhere]">
 					<span>Database</span>
 					<span class="text-on-surface">PostgreSQL → vynno (protected)</span>
 				</li>
@@ -175,24 +183,24 @@
 		</div>
 
 		<div class="rounded-lg border border-outline-variant bg-surface-container p-5">
-			<div class="flex items-center justify-between">
+			<div class="flex flex-wrap items-center justify-between gap-2">
 				<span class="font-mono text-xs font-medium text-primary">Dev &amp; E2E Playground</span>
 				<span class="font-mono text-[11px] text-on-surface-variant">Vite + Playwright</span>
 			</div>
 			<ul class="mt-4 space-y-2.5 font-mono text-xs text-on-surface-variant">
-				<li class="flex justify-between border-b border-outline-variant/60 pb-2">
+				<li class="flex justify-between gap-3 [overflow-wrap:anywhere] border-b border-outline-variant/60 pb-2">
 					<span>Dev Server</span>
 					<span class="text-on-surface">Vite dev (isolated .env.development)</span>
 				</li>
-				<li class="flex justify-between border-b border-outline-variant/60 pb-2">
+				<li class="flex justify-between gap-3 [overflow-wrap:anywhere] border-b border-outline-variant/60 pb-2">
 					<span>E2E Build Dir</span>
 					<span class="text-on-surface">.svelte-kit/e2e-build (never build/)</span>
 				</li>
-				<li class="flex justify-between border-b border-outline-variant/60 pb-2">
+				<li class="flex justify-between gap-3 [overflow-wrap:anywhere] border-b border-outline-variant/60 pb-2">
 					<span>Playground API</span>
 					<span class="text-on-surface">./scripts/dev (:8081 + Mailpit)</span>
 				</li>
-				<li class="flex justify-between">
+				<li class="flex justify-between gap-3 [overflow-wrap:anywhere]">
 					<span>Database</span>
 					<span class="text-on-surface">PostgreSQL → vynno_dev (resettable)</span>
 				</li>
@@ -206,7 +214,7 @@
 	<div class="max-w-2xl space-y-2">
 		<p class="font-mono text-xs uppercase tracking-wider text-primary">02 · Ownership Boundary</p>
 		<h2 id="boundary-heading" class="text-headline-lg text-on-surface">
-			The contract is the seam
+			How the UI and API divide the work
 		</h2>
 		<p class="text-body-md text-on-surface-variant">
 			Every wire change starts in <code class="font-mono text-xs text-on-surface">vynno-api/docs/api-contract.md</code>.
@@ -215,7 +223,13 @@
 		</p>
 	</div>
 
-	<div class="mt-6 overflow-x-auto rounded-lg border border-outline-variant bg-surface-container">
+	<!-- svelte-ignore a11y_no_noninteractive_tabindex (Allow keyboard scrolling of the wide table.) -->
+	<div
+		role="region"
+		aria-label="Frontend and API responsibilities"
+		tabindex="0"
+		class="focus-ring mt-6 overflow-x-auto rounded-lg border border-outline-variant bg-surface-container"
+	>
 		<table class="w-full min-w-[600px] border-collapse text-left text-sm">
 			<thead>
 				<tr class="border-b border-outline-variant bg-surface-container-low font-mono text-xs uppercase tracking-wider text-on-surface-variant">
@@ -283,24 +297,21 @@
 		</p>
 	</div>
 
-	<div class="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+	<div class="mt-6 divide-y divide-outline-variant/60 border-y border-outline-variant/60">
 		{#each ADRS as adr (adr.id + adr.title)}
 			<a
 				href={adr.url}
 				target="_blank"
 				rel="noreferrer"
-				class="focus-ring group flex flex-col justify-between rounded-lg border border-outline-variant bg-surface-container p-4 transition-colors hover:border-outline hover:bg-surface-container-high"
+				class="focus-ring group grid gap-2 py-5 sm:grid-cols-[1fr_2fr] sm:gap-8"
 			>
 				<div>
-					<div class="font-mono text-[11px] text-primary">{adr.id}</div>
-					<h3 class="mt-1.5 text-sm font-semibold text-on-surface group-hover:text-primary">
-						{adr.title}
+					<div class="font-mono text-xs text-primary">{adr.id}</div>
+					<h3 class="mt-1.5 text-base font-medium group-hover:text-primary">{adr.title}
+						<span aria-hidden="true" class="inline-block -rotate-45">→</span>
 					</h3>
-					<p class="mt-1.5 text-xs leading-relaxed text-on-surface-variant">{adr.summary}</p>
 				</div>
-				<div class="mt-4 font-mono text-xs text-on-surface-variant group-hover:text-on-surface">
-					Read ADR on GitHub ↗
-				</div>
+				<p class="text-sm leading-relaxed text-on-surface-variant">{adr.summary}</p>
 			</a>
 		{/each}
 	</div>
@@ -334,7 +345,7 @@
 						src={diagram.thumb}
 						alt="{diagram.title} diagram preview"
 						loading="lazy"
-						class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+						class="h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-[1.02]"
 					/>
 				</div>
 				<div class="flex flex-1 flex-col justify-between p-4">
@@ -344,7 +355,7 @@
 						</h3>
 						<p class="mt-1 text-xs text-on-surface-variant">{diagram.subtitle}</p>
 					</div>
-					<div class="mt-3 font-mono text-xs text-primary">Open interactive diagram ↗</div>
+					<div class="mt-3 font-mono text-xs text-primary">Open interactive diagram <span aria-hidden="true" class="inline-block -rotate-45">→</span></div>
 				</div>
 			</a>
 		{/each}

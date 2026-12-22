@@ -1,4 +1,6 @@
 <script lang="ts">
+	import CaseTabs from './CaseTabs.svelte';
+
 	type GuardrailTab = {
 		id: 'ui' | 'contract' | 'domain';
 		label: string;
@@ -16,16 +18,17 @@
 			label: 'UI Drift',
 			command: 'npm test -- primitives.guard.test.ts',
 			summary:
-				'Prompts drift across sessions. A Vitest AST/source guard blocks raw controls and hardcoded colors on every commit and push.',
+				'When an agent adds a raw button to a view, a Vitest check points to the exact line. Using the shared Button keeps focus, sizing and press feedback consistent.',
 			catches: [
 				'Raw <button>, <input>, or <select> outside src/lib/components/ui/',
 				'Hardcoded hex values, --dt-* vars, or Tailwind palette classes in views',
 				'Unlocalized string literals instead of Paraglide message keys'
 			],
-			snippet: `FAIL  src/lib/components/ui/primitives.guard.test.ts
-  × no raw <button> outside ui primitives
-    Found <button> in src/routes/logs/LogRow.svelte:42
-    Use $lib/components/ui/Button.svelte or IconButton.svelte.`,
+			snippet: `FAIL  primitives.guard.test.ts
+Raw <button> outside ui primitives
+
+- <button onclick={save}>{label}</button>
++ <Button onclick={save}>{label}</Button>`,
 			sourceLabel: 'ADR-0017 · UI Primitives',
 			sourceUrl: 'https://github.com/EmilM32/vynno/blob/main/docs/adr/0017-ui-primitives.md'
 		},
@@ -34,14 +37,13 @@
 			label: 'Contract Drift',
 			command: './scripts/sync-contract --check',
 			summary:
-				'Backend owns docs/api-contract.md. A pre-push hook verifies the SvelteKit frontend copy and shared test vectors never diverge.',
+				'The API repository owns the contract. Before a push, a script compares the frontend copy and test data with the original.',
 			catches: [
 				'Undocumented fields, query params, or error codes added by an agent',
 				'Stale frontend schemas when Go handlers evolve',
 				'OpenAPI drift — spec is generated directly from Server.route(...)'
 			],
-			snippet: `$ ./scripts/sync-contract --check
-  checking ../vynno/docs/api-contract.md ... OK
+			snippet: `checking ../vynno/docs/api-contract.md ... OK
   checking ../vynno/src/lib/api/vectors.json ... OK
   contract seam verified (0 diffs)`,
 			sourceLabel: 'docs/api-contract.md',
@@ -52,7 +54,7 @@
 			label: 'Domain Invariants',
 			command: 'go test ./internal/domain/... ./internal/service/...',
 			summary:
-				'Business rules live in internal/domain with zero Gin or SQL imports, backed by real Postgres transaction tests in CI.',
+				'An agent can change a handler and still break a session rule. Domain tests check the rules in isolation, then transaction tests exercise PostgreSQL.',
 			catches: [
 				'Starting a second timer while another session is still open (409 Conflict)',
 				'Client-supplied timestamps violating session start/end ordering',
@@ -71,62 +73,35 @@
 	const active = $derived(TABS.find((t) => t.id === activeId) ?? TABS[0]);
 </script>
 
-<div class="overflow-hidden rounded-lg border border-outline-variant bg-surface-container">
-	<div
-		role="tablist"
-		aria-label="Engineering guardrails"
-		class="flex flex-wrap border-b border-outline-variant bg-surface-container-low"
-	>
-		{#each TABS as tab (tab.id)}
-			{@const selected = tab.id === activeId}
-			<button
-				type="button"
-				role="tab"
-				aria-selected={selected}
-				onclick={() => (activeId = tab.id)}
-				class="focus-ring border-b-2 px-4 py-2.5 font-mono text-xs transition-colors {selected
-					? 'border-primary bg-surface-container text-on-surface font-medium'
-					: 'border-transparent text-on-surface-variant hover:bg-surface-container/60 hover:text-on-surface'}"
+<CaseTabs label="Engineering guardrails" items={TABS} bind:value={activeId}>
+	<div class="grid items-start gap-6 md:grid-cols-[4fr_5fr] md:gap-12">
+		<div class="space-y-4">
+			<p class="leading-relaxed text-pretty">{active.summary}</p>
+			<ul
+				class="list-disc space-y-2 pl-4 text-sm leading-relaxed text-on-surface-variant marker:text-primary"
 			>
-				{tab.label}
-			</button>
-		{/each}
-	</div>
-
-	<div class="grid gap-6 p-5 lg:grid-cols-12">
-		<div class="space-y-4 lg:col-span-6">
-			<p class="text-body-md text-on-surface">{active.summary}</p>
-			<ul class="space-y-2 text-sm text-on-surface-variant">
 				{#each active.catches as item (item)}
-					<li class="flex items-start gap-2.5">
-						<span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary" aria-hidden="true"></span>
-						<span>{item}</span>
-					</li>
+					<li class="[overflow-wrap:anywhere]">{item}</li>
 				{/each}
 			</ul>
-			<div>
-				<a
-					href={active.sourceUrl}
-					target="_blank"
-					rel="noreferrer"
-					class="focus-ring inline-flex items-center gap-1.5 font-mono text-xs text-primary hover:underline"
-				>
-					<span>Read {active.sourceLabel}</span>
-					<span aria-hidden="true">↗</span>
-				</a>
-			</div>
+			<a
+				href={active.sourceUrl}
+				target="_blank"
+				rel="noreferrer"
+				class="focus-ring inline-flex min-h-11 items-center gap-1 text-sm text-primary hover:underline"
+			>
+				{active.sourceLabel} <span aria-hidden="true" class="inline-block -rotate-45">→</span>
+			</a>
 		</div>
 
-		<div class="flex flex-col justify-between gap-3 lg:col-span-6">
-			<div
-				class="overflow-x-auto rounded-md border border-outline-variant bg-surface-container-lowest p-4 font-mono text-xs"
+		<figure class="min-w-0 rounded-lg bg-surface-container-lowest p-5 sm:p-6">
+			<figcaption
+				class="mb-4 border-b border-outline-variant/60 pb-4 font-mono text-xs break-words text-primary sm:text-sm"
 			>
-				<div class="mb-2.5 flex items-center justify-between border-b border-outline-variant pb-2">
-					<span class="text-on-surface-variant">$ {active.command}</span>
-					<span class="text-[10px] uppercase tracking-wider text-secondary">Automated Gate</span>
-				</div>
-				<pre class="whitespace-pre-wrap leading-relaxed text-on-surface-variant">{active.snippet}</pre>
-			</div>
-		</div>
+				$ {active.command}
+			</figcaption>
+			<pre
+				class="font-mono text-xs leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere] sm:text-sm">{active.snippet}</pre>
+		</figure>
 	</div>
-</div>
+</CaseTabs>

@@ -1,8 +1,13 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import CaseTabs from '$lib/components/CaseTabs.svelte';
 	import CodeBlock from '$lib/components/CodeBlock.svelte';
 
-	type Mode = 'prod' | 'dev';
+	const modes = [
+		{ id: 'prod', label: 'Local Production (HTTPS)' },
+		{ id: 'dev', label: 'Dev Playground' }
+	] as const;
+	type Mode = (typeof modes)[number]['id'];
 	let mode = $state<Mode>('prod');
 
 	const PREREQS = [
@@ -173,13 +178,12 @@ chmod +x vynno`
 	<div class="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
 		<div class="max-w-3xl space-y-4">
 			<p class="font-mono text-xs uppercase tracking-wider text-primary">Run Locally</p>
-			<h1 class="text-3xl font-semibold tracking-tight text-on-surface sm:text-5xl">
+			<h1 class="text-4xl font-[550] leading-[1.06] tracking-[-0.045em] text-balance text-on-surface sm:text-5xl lg:text-6xl">
 				Run Vynno on your own machine.
 			</h1>
 			<p class="text-base leading-relaxed text-on-surface-variant sm:text-lg">
-				Vynno is local-first by design — no cloud host required. Clone both repositories, copy the
-				<code class="font-mono text-sm text-on-surface">.env</code> templates, and choose between the
-				daily HTTPS production stack behind Caddy or the zero-sudo dev playground.
+				I use Caddy and local HTTPS for my daily sessions. To try the app with sample projects,
+				choose the dev playground. It runs in a separate database.
 			</p>
 		</div>
 	</div>
@@ -197,11 +201,11 @@ chmod +x vynno`
 		</p>
 	</div>
 
-	<div class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+	<div class="mt-7 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
 		{#each PREREQS as item (item.name)}
-			<div class="rounded-lg border border-outline-variant bg-surface-container p-4">
-				<div class="font-mono text-xs font-semibold text-on-surface">{item.name}</div>
-				<p class="mt-1.5 text-xs leading-relaxed text-on-surface-variant">{item.detail}</p>
+			<div class="border-t border-outline-variant/70 pt-4">
+				<div class="text-base font-medium text-on-surface">{item.name}</div>
+				<p class="mt-2 text-sm leading-relaxed text-on-surface-variant">{item.detail}</p>
 			</div>
 		{/each}
 	</div>
@@ -209,7 +213,7 @@ chmod +x vynno`
 
 <!-- Mode Switcher & Walkthrough -->
 <section class="mx-auto max-w-6xl px-4 pt-14 sm:px-6" aria-labelledby="setup-heading">
-	<div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+	<div class="mb-4">
 		<div class="max-w-2xl space-y-2">
 			<p class="font-mono text-xs uppercase tracking-wider text-primary">02 · Setup Guide</p>
 			<h2 id="setup-heading" class="text-headline-lg text-on-surface">
@@ -220,191 +224,163 @@ chmod +x vynno`
 				even run both at the same time without editing <code class="font-mono text-xs text-on-surface">.env</code>.
 			</p>
 		</div>
-
-		<div
-			role="tablist"
-			aria-label="Run mode"
-			class="inline-flex self-start rounded-lg border border-outline-variant bg-surface-container p-1"
-		>
-			<button
-				type="button"
-				role="tab"
-				aria-selected={mode === 'prod'}
-				onclick={() => (mode = 'prod')}
-				class="focus-ring rounded-md px-3 py-1.5 font-mono text-xs transition-colors {mode === 'prod'
-					? 'bg-surface-container-high font-medium text-on-surface'
-					: 'text-on-surface-variant hover:text-on-surface'}"
-			>
-				Local Production (HTTPS)
-			</button>
-			<button
-				type="button"
-				role="tab"
-				aria-selected={mode === 'dev'}
-				onclick={() => (mode = 'dev')}
-				class="focus-ring rounded-md px-3 py-1.5 font-mono text-xs transition-colors {mode === 'dev'
-					? 'bg-surface-container-high font-medium text-on-surface'
-					: 'text-on-surface-variant hover:text-on-surface'}"
-			>
-				Dev Playground
-			</button>
-		</div>
 	</div>
+	<CaseTabs label="Run mode" items={modes} bind:value={mode}>
+		{#if mode === 'prod'}
+			<div class="space-y-8">
+				<!-- Step 1 -->
+				<div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+					<div class="space-y-1.5 lg:col-span-4">
+						<div class="font-mono text-xs text-secondary">Step 1</div>
+						<h3 class="text-sm font-semibold text-on-surface">Clone both repositories</h3>
+						<p class="text-xs leading-relaxed text-on-surface-variant">
+							Keep <code class="font-mono text-on-surface">vynno-api</code> and
+							<code class="font-mono text-on-surface">vynno</code> as sibling folders so the helper
+							scripts can find each other.
+						</p>
+					</div>
+					<div class="lg:col-span-8">
+						<CodeBlock label="Clone sibling repos" code={CLONE_SNIPPET} />
+					</div>
+				</div>
 
-	{#if mode === 'prod'}
-		<div class="mt-8 space-y-8" role="tabpanel" aria-label="Local Production (HTTPS)">
-			<!-- Step 1 -->
-			<div class="grid gap-4 lg:grid-cols-12">
-				<div class="space-y-1.5 lg:col-span-4">
-					<div class="font-mono text-xs text-secondary">Step 1</div>
-					<h3 class="text-sm font-semibold text-on-surface">Clone both repositories</h3>
-					<p class="text-xs leading-relaxed text-on-surface-variant">
-						Keep <code class="font-mono text-on-surface">vynno-api</code> and
-						<code class="font-mono text-on-surface">vynno</code> as sibling folders so the helper
-						scripts can find each other.
-					</p>
-				</div>
-				<div class="lg:col-span-8">
-					<CodeBlock label="Clone sibling repos" code={CLONE_SNIPPET} />
-				</div>
-			</div>
-
-			<!-- Step 2 -->
-			<div class="grid gap-4 border-t border-outline-variant/60 pt-8 lg:grid-cols-12">
-				<div class="space-y-1.5 lg:col-span-4">
-					<div class="font-mono text-xs text-secondary">Step 2</div>
-					<h3 class="text-sm font-semibold text-on-surface">Copy the environment templates</h3>
-					<p class="text-xs leading-relaxed text-on-surface-variant">
-						The example files come pre-configured for <code class="font-mono text-on-surface">https://vynno.localhost</code>,
-						loopback ports (<code class="font-mono text-on-surface">:27180</code> /
-						<code class="font-mono text-on-surface">:27182</code>), and local Mailpit SMTP. You only
-						need to copy them once.
-					</p>
-				</div>
-				<div class="space-y-4 lg:col-span-8">
-					<CodeBlock label="Initialize .env files" code={ENV_PROD_SNIPPET} />
-					<div class="rounded-lg border border-outline-variant bg-surface-container p-4">
-						<div class="font-mono text-[11px] uppercase tracking-wider text-on-surface-variant">
-							Defaults included in the templates
+				<!-- Step 2 -->
+				<div class="grid grid-cols-1 gap-4 border-t border-outline-variant/60 pt-8 lg:grid-cols-12">
+					<div class="space-y-1.5 lg:col-span-4">
+						<div class="font-mono text-xs text-secondary">Step 2</div>
+						<h3 class="text-sm font-semibold text-on-surface">Copy the environment templates</h3>
+						<p class="text-xs leading-relaxed text-on-surface-variant">
+							The example files come pre-configured for <code class="font-mono text-on-surface">https://vynno.localhost</code>,
+							loopback ports (<code class="font-mono text-on-surface">:27180</code> /
+							<code class="font-mono text-on-surface">:27182</code>), and local Mailpit SMTP. You only
+							need to copy them once.
+						</p>
+					</div>
+					<div class="space-y-4 lg:col-span-8">
+						<CodeBlock label="Initialize .env files" code={ENV_PROD_SNIPPET} />
+						<div class="border-t border-outline-variant/70 pt-4">
+							<div class="font-mono text-[11px] uppercase tracking-wider text-on-surface-variant">
+								Defaults included in the templates
+							</div>
+							<dl class="mt-3 space-y-2.5 text-xs [overflow-wrap:anywhere]">
+								{#each ENV_DEFAULTS as row (row.file)}
+									<div class="grid gap-1 sm:grid-cols-12 sm:gap-3">
+										<dt class="font-mono font-medium text-on-surface sm:col-span-4">{row.file}</dt>
+										<dd class="font-mono text-[11px] text-on-surface-variant sm:col-span-8">
+											{row.keys}
+										</dd>
+									</div>
+								{/each}
+							</dl>
 						</div>
-						<dl class="mt-3 space-y-2.5 text-xs">
-							{#each ENV_DEFAULTS as row (row.file)}
-								<div class="grid gap-1 sm:grid-cols-12 sm:gap-3">
-									<dt class="font-mono font-medium text-on-surface sm:col-span-4">{row.file}</dt>
-									<dd class="font-mono text-[11px] text-on-surface-variant sm:col-span-8">
-										{row.keys}
-									</dd>
-								</div>
-							{/each}
-						</dl>
+					</div>
+				</div>
+
+				<!-- Step 3 -->
+				<div class="grid grid-cols-1 gap-4 border-t border-outline-variant/60 pt-8 lg:grid-cols-12">
+					<div class="space-y-1.5 lg:col-span-4">
+						<div class="font-mono text-xs text-secondary">Step 3</div>
+						<h3 class="text-sm font-semibold text-on-surface">Build both applications</h3>
+						<p class="text-xs leading-relaxed text-on-surface-variant">
+							Start scripts launch pre-built artifacts and never rebuild automatically. Re-run
+							<code class="font-mono text-on-surface">./scripts/build</code> whenever you pull new commits.
+						</p>
+					</div>
+					<div class="lg:col-span-8">
+						<CodeBlock label="One-time build" code={BUILD_PROD_SNIPPET} />
+					</div>
+				</div>
+
+				<!-- Step 4 -->
+				<div class="grid grid-cols-1 gap-4 border-t border-outline-variant/60 pt-8 lg:grid-cols-12">
+					<div class="space-y-1.5 lg:col-span-4">
+						<div class="font-mono text-xs text-secondary">Step 4</div>
+						<h3 class="text-sm font-semibold text-on-surface">Start the stack &amp; trust Caddy</h3>
+						<p class="text-xs leading-relaxed text-on-surface-variant">
+							API starts first (Docker Postgres + Mailpit + Go binary), then UI (Node + Caddy on
+							ports 80/443). On macOS, Caddy prompts for <code class="font-mono text-on-surface">sudo</code>
+							to bind privileged ports.
+						</p>
+					</div>
+					<div class="space-y-3 lg:col-span-8">
+						<CodeBlock label="Start & trust local CA" code={START_PROD_SNIPPET} />
+						<CodeBlock label="Stop when done" code={STOP_PROD_SNIPPET} />
+					</div>
+				</div>
+
+				<!-- Step 5 -->
+				<div class="grid grid-cols-1 gap-4 border-t border-outline-variant/60 pt-8 lg:grid-cols-12">
+					<div class="space-y-1.5 lg:col-span-4">
+						<div class="font-mono text-xs text-secondary">Step 5</div>
+						<h3 class="text-sm font-semibold text-on-surface">Register your first account</h3>
+						<p class="text-xs leading-relaxed text-on-surface-variant">
+							The production database <code class="font-mono text-on-surface">vynno</code> starts
+							empty (no seeded user).
+						</p>
+					</div>
+					<div class="lg:col-span-8">
+						<div class="rounded-lg border border-outline-variant bg-surface-container p-5 text-xs leading-relaxed text-on-surface-variant">
+							<ol class="list-decimal space-y-2 pl-4">
+								<li>
+									Open <code class="font-mono text-on-surface">https://vynno.localhost</code> and switch
+									to the <strong class="text-on-surface">Register</strong> tab.
+								</li>
+								<li>
+									Enter your email and request a confirmation code. Outbound mail goes to the local
+									<strong class="text-on-surface">Mailpit</strong> container started by Docker Compose.
+								</li>
+								<li>
+									Open <code class="font-mono text-on-surface">http://127.0.0.1:8025</code>, copy the
+									6-digit code from the inbox, and finish creating your account.
+								</li>
+							</ol>
+						</div>
 					</div>
 				</div>
 			</div>
+		{:else}
+			<div class="space-y-8">
+				<div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+					<div class="space-y-1.5 lg:col-span-4">
+						<div class="font-mono text-xs text-primary">Step 1</div>
+						<h3 class="text-sm font-semibold text-on-surface">Clone &amp; copy dev env files</h3>
+						<p class="text-xs leading-relaxed text-on-surface-variant">
+							No Caddy and no <code class="font-mono text-on-surface">sudo</code> needed.
+							<code class="font-mono text-on-surface">./scripts/dev</code> automatically targets
+							<code class="font-mono text-on-surface">vynno_dev</code> on port
+							<code class="font-mono text-on-surface">:8081</code> with
+							<code class="font-mono text-on-surface">COOKIE_SECURE=false</code>.
+						</p>
+					</div>
+					<div class="space-y-3 lg:col-span-8">
+						<CodeBlock label="Clone sibling repos" code={CLONE_SNIPPET} />
+						<CodeBlock label="Copy dev templates" code={ENV_DEV_SNIPPET} />
+					</div>
+				</div>
 
-			<!-- Step 3 -->
-			<div class="grid gap-4 border-t border-outline-variant/60 pt-8 lg:grid-cols-12">
-				<div class="space-y-1.5 lg:col-span-4">
-					<div class="font-mono text-xs text-secondary">Step 3</div>
-					<h3 class="text-sm font-semibold text-on-surface">Build both applications</h3>
-					<p class="text-xs leading-relaxed text-on-surface-variant">
-						Start scripts launch pre-built artifacts and never rebuild automatically. Re-run
-						<code class="font-mono text-on-surface">./scripts/build</code> whenever you pull new commits.
-					</p>
-				</div>
-				<div class="lg:col-span-8">
-					<CodeBlock label="One-time build" code={BUILD_PROD_SNIPPET} />
-				</div>
-			</div>
-
-			<!-- Step 4 -->
-			<div class="grid gap-4 border-t border-outline-variant/60 pt-8 lg:grid-cols-12">
-				<div class="space-y-1.5 lg:col-span-4">
-					<div class="font-mono text-xs text-secondary">Step 4</div>
-					<h3 class="text-sm font-semibold text-on-surface">Start the stack &amp; trust Caddy</h3>
-					<p class="text-xs leading-relaxed text-on-surface-variant">
-						API starts first (Docker Postgres + Mailpit + Go binary), then UI (Node + Caddy on
-						ports 80/443). On macOS, Caddy prompts for <code class="font-mono text-on-surface">sudo</code>
-						to bind privileged ports.
-					</p>
-				</div>
-				<div class="space-y-3 lg:col-span-8">
-					<CodeBlock label="Start & trust local CA" code={START_PROD_SNIPPET} />
-					<CodeBlock label="Stop when done" code={STOP_PROD_SNIPPET} />
-				</div>
-			</div>
-
-			<!-- Step 5 -->
-			<div class="grid gap-4 border-t border-outline-variant/60 pt-8 lg:grid-cols-12">
-				<div class="space-y-1.5 lg:col-span-4">
-					<div class="font-mono text-xs text-secondary">Step 5</div>
-					<h3 class="text-sm font-semibold text-on-surface">Register your first account</h3>
-					<p class="text-xs leading-relaxed text-on-surface-variant">
-						The production database <code class="font-mono text-on-surface">vynno</code> starts
-						empty (no seeded user).
-					</p>
-				</div>
-				<div class="lg:col-span-8">
-					<div class="rounded-lg border border-outline-variant bg-surface-container p-5 text-xs leading-relaxed text-on-surface-variant">
-						<ol class="list-decimal space-y-2 pl-4">
-							<li>
-								Open <code class="font-mono text-on-surface">https://vynno.localhost</code> and switch
-								to the <strong class="text-on-surface">Register</strong> tab.
-							</li>
-							<li>
-								Enter your email and request a confirmation code. Outbound mail goes to the local
-								<strong class="text-on-surface">Mailpit</strong> container started by Docker Compose.
-							</li>
-							<li>
-								Open <code class="font-mono text-on-surface">http://127.0.0.1:8025</code>, copy the
-								6-digit code from the inbox, and finish creating your account.
-							</li>
-						</ol>
+				<div class="grid grid-cols-1 gap-4 border-t border-outline-variant/60 pt-8 lg:grid-cols-12">
+					<div class="space-y-1.5 lg:col-span-4">
+						<div class="font-mono text-xs text-primary">Step 2</div>
+						<h3 class="text-sm font-semibold text-on-surface">Run playground API &amp; Vite</h3>
+						<p class="text-xs leading-relaxed text-on-surface-variant">
+							<code class="font-mono text-on-surface">./scripts/seed</code> populates sample
+							projects and focus sessions on <code class="font-mono text-on-surface">vynno_dev</code>
+							so you can explore the app immediately without registering.
+						</p>
+					</div>
+					<div class="lg:col-span-8">
+						<CodeBlock label="Start dev servers" code={START_DEV_SNIPPET} />
 					</div>
 				</div>
 			</div>
-		</div>
-	{:else}
-		<div class="mt-8 space-y-8" role="tabpanel" aria-label="Dev Playground">
-			<div class="grid gap-4 lg:grid-cols-12">
-				<div class="space-y-1.5 lg:col-span-4">
-					<div class="font-mono text-xs text-primary">Step 1</div>
-					<h3 class="text-sm font-semibold text-on-surface">Clone &amp; copy dev env files</h3>
-					<p class="text-xs leading-relaxed text-on-surface-variant">
-						No Caddy and no <code class="font-mono text-on-surface">sudo</code> needed.
-						<code class="font-mono text-on-surface">./scripts/dev</code> automatically targets
-						<code class="font-mono text-on-surface">vynno_dev</code> on port
-						<code class="font-mono text-on-surface">:8081</code> with
-						<code class="font-mono text-on-surface">COOKIE_SECURE=false</code>.
-					</p>
-				</div>
-				<div class="space-y-3 lg:col-span-8">
-					<CodeBlock label="Clone sibling repos" code={CLONE_SNIPPET} />
-					<CodeBlock label="Copy dev templates" code={ENV_DEV_SNIPPET} />
-				</div>
-			</div>
-
-			<div class="grid gap-4 border-t border-outline-variant/60 pt-8 lg:grid-cols-12">
-				<div class="space-y-1.5 lg:col-span-4">
-					<div class="font-mono text-xs text-primary">Step 2</div>
-					<h3 class="text-sm font-semibold text-on-surface">Run playground API &amp; Vite</h3>
-					<p class="text-xs leading-relaxed text-on-surface-variant">
-						<code class="font-mono text-on-surface">./scripts/seed</code> populates sample
-						projects and focus sessions on <code class="font-mono text-on-surface">vynno_dev</code>
-						so you can explore the app immediately without registering.
-					</p>
-				</div>
-				<div class="lg:col-span-8">
-					<CodeBlock label="Start dev servers" code={START_DEV_SNIPPET} />
-				</div>
-			</div>
-		</div>
-	{/if}
+		{/if}
+	</CaseTabs>
 </section>
 
 <!-- One-command wrapper script -->
 <section class="mx-auto max-w-6xl px-4 pt-14 sm:px-6" aria-labelledby="wrapper-heading">
 	<div class="rounded-lg border border-outline-variant bg-surface-container p-6">
-		<div class="grid gap-6 lg:grid-cols-12">
+		<div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
 			<div class="space-y-3 lg:col-span-5">
 				<p class="font-mono text-xs uppercase tracking-wider text-secondary">
 					03 · Daily Operator Script
@@ -453,7 +429,13 @@ chmod +x vynno`
 		</p>
 	</div>
 
-	<div class="mt-6 overflow-x-auto rounded-lg border border-outline-variant bg-surface-container">
+	<!-- svelte-ignore a11y_no_noninteractive_tabindex (Allow keyboard scrolling of the wide table.) -->
+	<div
+		role="region"
+		aria-label="Local service endpoints"
+		tabindex="0"
+		class="focus-ring mt-6 overflow-x-auto rounded-lg border border-outline-variant bg-surface-container"
+	>
 		<table class="w-full min-w-[600px] border-collapse text-left text-sm">
 			<thead>
 				<tr
@@ -478,9 +460,9 @@ chmod +x vynno`
 
 	<div class="mt-6 grid gap-4 md:grid-cols-2">
 		{#each GOTCHAS as item (item.title)}
-			<div class="rounded-lg border border-outline-variant bg-surface-container p-4">
-				<h3 class="font-mono text-xs font-semibold text-on-surface">{item.title}</h3>
-				<p class="mt-1.5 text-xs leading-relaxed text-on-surface-variant">{item.fix}</p>
+			<div class="border-t border-outline-variant/70 pt-4">
+				<h3 class="text-base font-medium text-on-surface">{item.title}</h3>
+				<p class="mt-2 text-sm leading-relaxed text-on-surface-variant">{item.fix}</p>
 			</div>
 		{/each}
 	</div>

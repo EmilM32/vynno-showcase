@@ -12,8 +12,7 @@
 					<span class="font-mono text-xs text-on-surface-variant">/ˈvɪn.oʊ/</span>
 				</div>
 				<p class="max-w-md text-body-md text-on-surface-variant">
-					Where the hours went. A local-first focus timer built with SvelteKit, Go, PostgreSQL, and
-					AI agents under explicit engineering guardrails.
+					I built Vynno for my own workday. The timer, session history and weekly reports run on my machine.
 				</p>
 			</div>
 
@@ -71,7 +70,7 @@
 		<div
 			class="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-outline-variant pt-5 font-mono text-xs text-on-surface-variant"
 		>
-			<span>Side project by Emil Majer · SvelteKit + Go + PostgreSQL</span>
+			<span>Built by Emil Majer</span>
 		</div>
 	</div>
 </footer>
